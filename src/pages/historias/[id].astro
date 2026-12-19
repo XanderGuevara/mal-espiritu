@@ -1,146 +1,301 @@
 ---
 // Archivo: src/pages/historias/[id].astro
-import { getCollection, render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
+import Footer from '../../components/Footer.astro';
+import { getPublishedHistorias } from '../../lib/cms';
+import { estimateReadingTime, formatDateEs, parseVideoSource, renderRichText } from '../../lib/utils';
 
-export async function getStaticPaths() {
-  const historias = await getCollection('historias');
+const { id } = Astro.params;
+const allHistorias = await getPublishedHistorias();
+const historia = allHistorias.find((h) => h.slug === id);
 
-  return historias.map((historia) => {
-    const idLimpio = historia.id.split('.')[0];
-    return {
-      params: { id: idLimpio },
-      props: { historia },
-    };
-  });
+if (!historia) {
+    return Astro.redirect('/404');
 }
 
-const { historia } = Astro.props;
-const { Content } = await render(historia);
+const htmlContent = renderRichText(historia.content);
+const readMin = estimateReadingTime(historia.content);
+const video = parseVideoSource(historia.videoUrl);
 const currentUrl = Astro.url.href;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const publicUrl = historia.data.image.startsWith('/') ? `${base}${historia.data.image}` : historia.data.image;
+
+// Expedientes relacionados por etiquetas compartidas
+const related = allHistorias
+    .filter((h) => h.slug !== historia.slug)
+    .map((h) => ({
+        item: h,
+        score: (h.tags || []).filter((t) => (historia.tags || []).includes(t)).length,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((x) => x.item);
 ---
 
-<Layout title={historia.data.title}>
-
+<Layout
+    title={historia.title}
+    description={historia.extract}
+    image={historia.image}
+    type="article"
+    publishedTime={historia.publishedAt}
+>
     <Navbar />
 
-    <!-- HEADER -->
-    <header class="relative h-[85vh] w-full overflow-hidden">
+    <!-- HEADER CINEMATOGRÁFICO -->
+    <header class="relative h-[82vh] w-full overflow-hidden">
         <img
-            src={publicUrl}
-            alt={`Portada de ${historia.data.title}`}
+            src={historia.image}
+            alt={`Portada de ${historia.title}`}
             class="story-cover w-full h-full object-cover animate-fade-in opacity-60"
-            transition:name={`img-${historia.id}`}
+            transition:name={`img-${historia.slug}`}
             loading="eager"
             data-parallax="-0.025"
         />
 
         <section class="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-black to-transparent z-10"></section>
-        <section class="absolute bottom-0 inset-x-0 h-[500px] bg-gradient-to-t from-[#050505] via-[#050505] to-transparent z-10"></section>
+        <section class="absolute bottom-0 inset-x-0 h-[500px] bg-gradient-to-t from-[#050505] via-[#050505]/90 to-transparent z-10"></section>
 
-        <section class="absolute bottom-0 left-0 w-full p-6 md:p-20 max-w-5xl mx-auto z-20 pb-32">
-            <span class="inline-block py-1 px-3 border border-red-900/50 bg-red-950/20 text-red-500 tracking-[0.3em] text-xs font-bold uppercase mb-6 backdrop-blur-sm rounded-sm">
-                {historia.data.location}
-            </span>
-            <h1 class="text-5xl md:text-7xl lg:text-8xl text-white font-serif drop-shadow-2xl leading-none mb-4">
-                {historia.data.title}
+        <section class="absolute bottom-0 left-0 right-0 p-6 md:p-20 max-w-5xl mx-auto z-20 pb-24">
+            <section class="flex flex-wrap items-center gap-3 mb-5">
+                <span class="inline-block py-1 px-3 border border-red-900/50 bg-red-950/30 text-red-500 tracking-[0.25em] text-xs font-bold uppercase backdrop-blur-sm rounded-sm">
+                    {historia.location}
+                </span>
+                <span class="inline-block py-1 px-3 border border-neutral-800 bg-black/70 text-neutral-300 tracking-[0.2em] text-xs uppercase rounded-sm">
+                    Peligro: <strong class="text-red-500">{historia.dangerLevel || 'Alto'}</strong>
+                </span>
+            </section>
+
+            <h1 class="text-4xl sm:text-6xl lg:text-7xl text-white font-serif drop-shadow-2xl leading-none mb-6">
+                {historia.title}
             </h1>
+
+            <section class="flex flex-wrap items-center gap-4 text-xs text-neutral-400 uppercase tracking-widest">
+                <span>Fuente: <strong class="text-neutral-200">{historia.author || 'Archivo Central'}</strong></span>
+                <span>·</span>
+                <span>{formatDateEs(historia.publishedAt)}</span>
+                <span>·</span>
+                <span>{readMin} min de lectura</span>
+            </section>
         </section>
     </header>
 
-    <!-- CONTENIDO -->
-    <main class="bg-[#050505] min-h-screen pb-20 relative z-20">
-        <article class="max-w-3xl mx-auto px-6 -mt-20">
+    <!-- CONTENIDO DEL EXPEDIENTE -->
+    <main class="bg-[#050505] min-h-screen pb-24 relative z-20">
+        <article class="max-w-3xl mx-auto px-6 -mt-8">
 
-            <section class="contenido-historia text-gray-300 leading-relaxed text-lg md:text-xl font-light">
-                <Content />
-            </section>
+            <!-- Etiquetas -->
+            {historia.tags && historia.tags.length > 0 && (
+                <section class="flex flex-wrap gap-2 mb-10">
+                    {historia.tags.map((tag) => (
+                        <a
+                            href={`/categorias/${encodeURIComponent(tag)}`}
+                            class="text-[10px] uppercase tracking-widest px-3 py-1 border border-neutral-800 hover:border-red-800 text-neutral-400 hover:text-white bg-neutral-950 rounded-sm transition"
+                        >
+                            #{tag}
+                        </a>
+                    ))}
+                </section>
+            )}
 
-            <!-- COMPARTIR (ACCESIBILIDAD MEJORADA) -->
+            <!-- REPRODUCTOR DE AUDIO / PSICOFONÍA OPCIONAL -->
+            {historia.audioUrl && (
+                <section class="mb-10 p-5 rounded-lg bg-neutral-950 border border-red-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-[0.25em] text-red-500 font-bold block">Registro Sonoro / Ambiente</span>
+                        <span class="text-xs text-neutral-400">Escucha el archivo de audio vinculado a este expediente</span>
+                    </div>
+                    <audio controls preload="none" src={historia.audioUrl} class="h-10 w-full sm:w-72" />
+                </section>
+            )}
+
+            <!-- TEXTO RICO DEL EXPEDIENTE -->
+            <section
+                class="contenido-historia dropcap-story text-gray-300 leading-relaxed text-lg md:text-xl font-light"
+                set:html={htmlContent}
+            />
+
+            <!-- VIDEO DE EVIDENCIA OPCIONAL -->
+            {video && (
+                <section class="mt-14">
+                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-4">Evidencia en Video</h2>
+                    <div class="aspect-video w-full rounded overflow-hidden border border-neutral-800 bg-black">
+                        {video.kind === 'youtube' ? (
+                            <iframe
+                                src={video.src}
+                                title={`Video de ${historia.title}`}
+                                class="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen
+                            />
+                        ) : (
+                            <video src={video.src} controls class="w-full h-full" />
+                        )}
+                    </div>
+                </section>
+            )}
+
+            <!-- GALERÍA DE EVIDENCIAS FOTOGRÁFICAS (LIGHTBOX) -->
+            {historia.gallery && historia.gallery.length > 0 && (
+                <section class="mt-16 pt-10 border-t border-neutral-900">
+                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-6">
+                        Archivo Fotográfico del Expediente (Clic para ampliar)
+                    </h2>
+                    <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        {historia.gallery.map((img) => (
+                            <figure
+                                data-lightbox-src={img.url}
+                                data-lightbox-caption={img.caption || historia.title}
+                                class="group cursor-zoom-in bg-neutral-950 border border-neutral-900 hover:border-red-800/60 overflow-hidden rounded transition"
+                            >
+                                <div class="h-56 overflow-hidden">
+                                    <img
+                                        src={img.url}
+                                        alt={img.caption || historia.title}
+                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                                        loading="lazy"
+                                    />
+                                </div>
+                                {img.caption && (
+                                    <figcaption class="p-3 text-xs text-neutral-400 font-light">
+                                        {img.caption}
+                                    </figcaption>
+                                )}
+                            </figure>
+                        ))}
+                    </section>
+                </section>
+            )}
+
+            <!-- COMPARTIR -->
             <section class="mt-20 pt-10 border-t border-red-900/20">
-                <p class="text-center text-[10px] text-gray-600 uppercase tracking-[0.3em] mb-8 font-bold">
+                <p class="text-center text-[10px] text-gray-500 uppercase tracking-[0.3em] mb-8 font-bold">
                     Difunde el miedo
                 </p>
 
                 <section class="flex justify-center gap-6">
-                    <!-- WhatsApp -->
                     <a
-                        href={`https://api.whatsapp.com/send?text=Tienes que leer esta historia: ${currentUrl}`}
+                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Tienes que leer este expediente: ${historia.title} ${currentUrl}`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Compartir en WhatsApp"
                         class="w-12 h-12 flex items-center justify-center rounded-full bg-[#25D366]/10 text-[#25D366] border border-[#25D366]/30 hover:bg-[#25D366] hover:text-black transition duration-300 hover:scale-110"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>
                     </a>
 
-                    <!-- Facebook -->
                     <a
-                        href={`https://www.facebook.com/sharer/sharer.php?u=${currentUrl}`}
+                        href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Compartir en Facebook"
                         class="w-12 h-12 flex items-center justify-center rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/30 hover:bg-[#1877F2] hover:text-white transition duration-300 hover:scale-110"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                     </a>
 
-                    <!-- X -->
                     <a
-                        href={`https://twitter.com/intent/tweet?text=Historia terrorífica&url=${currentUrl}`}
+                        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(historia.title)}&url=${encodeURIComponent(currentUrl)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Compartir en X"
                         class="w-12 h-12 flex items-center justify-center rounded-full bg-white/10 text-white border border-white/30 hover:bg-white hover:text-black transition duration-300 hover:scale-110"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                     </a>
 
-                    <!-- Copiar -->
                     <button
                         id="copy-btn"
+                        type="button"
                         data-url={currentUrl}
                         aria-label="Copiar enlace al portapapeles"
                         class="w-12 h-12 flex items-center justify-center rounded-full bg-red-900/10 text-red-500 border border-red-900/30 hover:bg-red-900 hover:text-white transition duration-300 hover:scale-110 cursor-pointer"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                     </button>
+                </section>
+                <p id="copy-feedback" class="hidden text-center text-xs text-emerald-400 mt-3 uppercase tracking-widest">
+                    ¡Enlace copiado al portapapeles!
+                </p>
+            </section>
+        </article>
 
+        <!-- EXPEDIENTES RELACIONADOS -->
+        {related.length > 0 && (
+            <section class="max-w-6xl mx-auto px-6 mt-24 pt-14 border-t border-neutral-900">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-2xl md:text-3xl font-serif text-white">Expedientes Relacionados</h2>
+                    <a href="/relatos" class="text-xs uppercase tracking-widest text-neutral-400 hover:text-red-500 transition">
+                        Ver todos →
+                    </a>
+                </div>
+
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {related.map((rel) => (
+                        <a href={`/historias/${rel.slug}`} class="group bg-neutral-950 border border-neutral-900 hover:border-red-900/50 transition flex flex-col">
+                            <div class="h-48 overflow-hidden relative">
+                                <img src={rel.image} alt={rel.title} class="w-full h-full object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy" />
+                            </div>
+                            <div class="p-5 flex-1 flex flex-col">
+                                <span class="text-[10px] uppercase tracking-widest text-red-600 font-bold">{rel.location}</span>
+                                <h3 class="text-xl font-serif text-white mt-1 mb-2 group-hover:text-red-500 transition">{rel.title}</h3>
+                                <p class="text-xs text-neutral-400 line-clamp-2 font-light">{rel.extract}</p>
+                            </div>
+                        </a>
+                    ))}
                 </section>
             </section>
-
-            <section class="mt-16 text-center border-t border-white/10 pt-10">
-                <a href={`${base}/`} class="inline-flex items-center gap-2 text-gray-500 hover:text-white transition duration-300 text-sm uppercase tracking-[0.2em] group border-b border-transparent hover:border-red-900 pb-1">
-                    <span class="group-hover:-translate-x-1 transition-transform">←</span> Volver al Archivo
-                </a>
-            </section>
-
-        </article>
+        )}
     </main>
 
+    <Footer />
 </Layout>
 
 <script>
-    const copyBtn = document.getElementById('copy-btn');
-    copyBtn?.addEventListener('click', () => {
-        const url = copyBtn.getAttribute('data-url');
-        if(url) {
+    document.addEventListener('astro:page-load', () => {
+        const copyBtn = document.getElementById('copy-btn');
+        const feedback = document.getElementById('copy-feedback');
+        copyBtn?.addEventListener('click', () => {
+            const url = copyBtn.getAttribute('data-url') || window.location.href;
             navigator.clipboard.writeText(url);
-            alert('Enlace copiado');
-        }
+            feedback?.classList.remove('hidden');
+            setTimeout(() => feedback?.classList.add('hidden'), 2400);
+        });
     });
 </script>
 
 <style is:global>
-    .contenido-historia p { margin-bottom: 2em; }
-    .contenido-historia p:first-of-type::first-letter {
-        float: left; font-size: 4.5rem; line-height: 0.8;
-        font-family: 'Playfair Display', serif; color: #b91c1c;
-        margin-right: 1rem; margin-top: 0.5rem; font-weight: bold;
+    .contenido-historia p { margin-bottom: 1.9em; }
+    .dropcap-story p:first-of-type::first-letter {
+        float: left;
+        font-size: 4.5rem;
+        line-height: 0.8;
+        font-family: 'Playfair Display', serif;
+        color: #b91c1c;
+        margin-right: 1rem;
+        margin-top: 0.5rem;
+        font-weight: bold;
     }
-    .contenido-historia strong { color: white; font-weight: normal; }
+    .contenido-historia h2, .contenido-historia h3 {
+        font-family: 'Playfair Display', serif;
+        color: #ffffff;
+        font-size: 1.75rem;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+    }
+    .contenido-historia blockquote {
+        border-left: 3px solid #991b1b;
+        padding-left: 1.25rem;
+        margin: 2rem 0;
+        color: #e5e5e5;
+        font-style: italic;
+        background: rgba(127, 29, 29, 0.08);
+        padding-block: 0.75rem;
+    }
+    .contenido-historia img {
+        border-radius: 0.375rem;
+        border: 1px solid #262626;
+        margin: 2rem auto;
+        max-height: 520px;
+    }
+    .contenido-historia strong { color: white; font-weight: 700; }
     .contenido-historia em { color: #fca5a5; }
 </style>

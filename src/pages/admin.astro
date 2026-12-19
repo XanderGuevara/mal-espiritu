@@ -1,0 +1,1621 @@
+---
+// src/pages/admin.astro
+import Layout from '../layouts/Layout.astro';
+import { isAuthenticated, isUsingDefaultPassword } from '../lib/auth';
+import { readCmsDb, getStorageModeInfo } from '../lib/cms';
+
+const authed = await isAuthenticated(Astro.cookies);
+const showDevHint = import.meta.env.DEV && isUsingDefaultPassword();
+const initialDb = authed ? await readCmsDb() : null;
+const storageInfo = authed ? getStorageModeInfo() : null;
+---
+
+<Layout title="Panel del Propietario" noIndex={true}>
+    {!authed ? (
+        <!-- PANTALLA DE ACCESO DEL DUEÑO -->
+        <main class="min-h-screen bg-[#050505] flex items-center justify-center px-6 py-16 relative overflow-hidden">
+            <section class="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(153,27,27,0.22),_transparent_55%)] pointer-events-none"></section>
+
+            <section class="relative z-10 w-full max-w-md bg-neutral-950/90 border border-neutral-800/90 rounded-lg p-8 md:p-10 shadow-[0_25px_80px_rgba(0,0,0,0.85)]">
+                <section class="text-center mb-8">
+                    <a href="/" class="inline-block text-xs uppercase tracking-[0.35em] text-red-500 font-bold mb-3 hover:text-red-400 transition">
+                        Mal Espíritu
+                    </a>
+                    <h1 class="text-3xl text-white font-serif mb-2">Panel del Propietario</h1>
+                    <p class="text-neutral-400 text-sm font-light">
+                        Administra noticias, expedientes, fotografías, portada y confesiones de lectores.
+                    </p>
+                </section>
+
+                <form id="admin-login-form" class="space-y-5">
+                    <section>
+                        <label for="admin-password" class="block text-[11px] uppercase tracking-widest text-neutral-400 mb-2">
+                            Clave de Administrador
+                        </label>
+                        <section class="relative">
+                            <input
+                                type="password"
+                                id="admin-password"
+                                name="password"
+                                required
+                                autocomplete="current-password"
+                                placeholder="Ingresa tu contraseña..."
+                                class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-4 py-3.5 pr-20 text-white text-sm outline-none transition"
+                            />
+                            <button
+                                type="button"
+                                id="toggle-pass-btn"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] uppercase tracking-wider text-neutral-500 hover:text-white transition cursor-pointer"
+                            >
+                                Mostrar
+                            </button>
+                        </section>
+                    </section>
+
+                    <p id="login-error" class="hidden text-xs text-red-400 bg-red-950/40 border border-red-900/50 rounded px-3 py-2"></p>
+
+                    <button
+                        type="submit"
+                        id="login-submit-btn"
+                        class="w-full bg-red-800 hover:bg-red-700 text-white font-bold uppercase tracking-[0.2em] text-xs py-4 rounded transition shadow-[0_10px_30px_rgba(153,27,27,0.3)] cursor-pointer"
+                    >
+                        Entrar al Panel
+                    </button>
+                </form>
+
+                {showDevHint && (
+                    <section class="mt-6 p-3.5 rounded bg-neutral-900/70 border border-neutral-800 text-xs text-neutral-400 leading-relaxed">
+                        <strong class="text-neutral-200">Modo local:</strong> La clave inicial es <code class="text-red-400 bg-black px-1.5 py-0.5 rounded">malespiritu2026</code>. En Cloudflare configura tu variable secreta <code class="text-neutral-300">ADMIN_PASSWORD</code>.
+                    </section>
+                )}
+
+                <section class="mt-6 text-center">
+                    <a href="/" class="text-xs text-neutral-500 hover:text-white uppercase tracking-widest transition">
+                        ← Volver al sitio público
+                    </a>
+                </section>
+            </section>
+        </main>
+    ) : (
+        <!-- ESTUDIO CMS DEL PROPIETARIO -->
+        <div class="min-h-screen bg-[#070708] text-neutral-200 flex flex-col">
+            <!-- Barra superior -->
+            <header class="sticky top-0 z-40 bg-black/95 backdrop-blur-md border-b border-neutral-800 px-4 md:px-8 py-3.5">
+                <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
+                        <div>
+                            <h1 class="text-lg md:text-xl font-serif text-white tracking-wider">
+                                MAL ESPÍRITU <span class="text-red-600 text-xs font-sans uppercase tracking-[0.25em] ml-1">Estudio CMS</span>
+                            </h1>
+                            <p class="text-[11px] text-neutral-500">
+                                {storageInfo?.label}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <a
+                            href="/"
+                            target="_blank"
+                            class="px-3.5 py-2 text-xs uppercase tracking-wider border border-neutral-700 hover:border-neutral-500 text-neutral-300 hover:text-white rounded transition"
+                        >
+                            Ver Sitio Público ↗
+                        </a>
+                        <button
+                            type="button"
+                            id="logout-btn"
+                            class="px-3.5 py-2 text-xs uppercase tracking-wider bg-neutral-900 hover:bg-red-950/60 border border-neutral-800 hover:border-red-800 text-neutral-400 hover:text-red-300 rounded transition cursor-pointer"
+                        >
+                            Cerrar Sesión
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            {storageInfo?.mode === 'edge-memory' && (
+                <div class="bg-amber-950/50 border-b border-amber-800/60 px-6 py-3 text-xs text-amber-200 text-center">
+                    <strong>Atención (Cloudflare):</strong> Para que las fotos, noticias y textos que subas se guarden de forma permanente en el Edge, vincula un Namespace de <strong>Workers KV</strong> con el nombre <code class="bg-black/60 px-1.5 py-0.5 rounded">CMS_KV</code> en los ajustes (Bindings) de tu proyecto en Cloudflare.
+                </div>
+            )}
+
+            <main class="max-w-7xl w-full mx-auto px-4 md:px-8 py-8 flex-1">
+                <!-- Tarjetas de métricas rápidas -->
+                <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <button type="button" data-goto-tab="historias" class="text-left p-4 rounded-lg bg-neutral-900/50 border border-neutral-800 hover:border-red-900/60 transition cursor-pointer">
+                        <span class="text-[10px] uppercase tracking-widest text-neutral-500 block">Expedientes</span>
+                        <span id="stat-historias" class="text-2xl md:text-3xl font-serif text-white mt-1 block">{initialDb?.historias.length || 0}</span>
+                    </button>
+                    <button type="button" data-goto-tab="noticias" class="text-left p-4 rounded-lg bg-neutral-900/50 border border-neutral-800 hover:border-red-900/60 transition cursor-pointer">
+                        <span class="text-[10px] uppercase tracking-widest text-neutral-500 block">Noticias</span>
+                        <span id="stat-noticias" class="text-2xl md:text-3xl font-serif text-white mt-1 block">{initialDb?.noticias.length || 0}</span>
+                    </button>
+                    <button type="button" data-goto-tab="confesiones" class="text-left p-4 rounded-lg bg-neutral-900/50 border border-neutral-800 hover:border-red-900/60 transition cursor-pointer">
+                        <span class="text-[10px] uppercase tracking-widest text-neutral-500 block">Confesiones Pendientes</span>
+                        <span id="stat-confesiones" class="text-2xl md:text-3xl font-serif text-red-500 mt-1 block">
+                            {initialDb?.confesiones.filter((c) => c.status === 'pending').length || 0}
+                        </span>
+                    </button>
+                    <button type="button" data-goto-tab="multimedia" class="text-left p-4 rounded-lg bg-neutral-900/50 border border-neutral-800 hover:border-red-900/60 transition cursor-pointer">
+                        <span class="text-[10px] uppercase tracking-widest text-neutral-500 block">Archivos Multimedia</span>
+                        <span id="stat-media" class="text-2xl md:text-3xl font-serif text-white mt-1 block">{initialDb?.media.length || 0}</span>
+                    </button>
+                </section>
+
+                <!-- Pestañas de navegación del Panel -->
+                <nav class="flex flex-wrap gap-2 border-b border-neutral-800 pb-4 mb-8" aria-label="Secciones del panel">
+                    <button type="button" data-tab="historias" class="cms-tab-btn px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition cursor-pointer bg-red-800 text-white">
+                        Expedientes / Historias
+                    </button>
+                    <button type="button" data-tab="noticias" class="cms-tab-btn px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition cursor-pointer bg-neutral-900 text-neutral-400 hover:text-white">
+                        Noticias
+                    </button>
+                    <button type="button" data-tab="confesiones" class="cms-tab-btn px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition cursor-pointer bg-neutral-900 text-neutral-400 hover:text-white flex items-center gap-2">
+                        <span>Bandeja de Confesiones</span>
+                        <span id="badge-pending" class="px-1.5 py-0.5 text-[10px] rounded-full bg-red-700 text-white">
+                            {initialDb?.confesiones.filter((c) => c.status === 'pending').length || 0}
+                        </span>
+                    </button>
+                    <button type="button" data-tab="portada" class="cms-tab-btn px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition cursor-pointer bg-neutral-900 text-neutral-400 hover:text-white">
+                        Portada y Textos
+                    </button>
+                    <button type="button" data-tab="multimedia" class="cms-tab-btn px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition cursor-pointer bg-neutral-900 text-neutral-400 hover:text-white">
+                        Biblioteca de Imágenes
+                    </button>
+                </nav>
+
+                <!-- Notificación flotante -->
+                <div id="cms-toast" class="hidden fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-lg shadow-2xl border text-xs font-bold uppercase tracking-wider"></div>
+
+                <!-- ==================== TAB 1: HISTORIAS ==================== -->
+                <section id="panel-historias" class="cms-panel space-y-8">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-serif text-white">Expedientes Paranormales</h2>
+                            <p class="text-xs text-neutral-400 mt-1">Crea o edita historias con galería de fotos, nivel de peligro, etiquetas, video y audio.</p>
+                        </div>
+                        <button type="button" id="btn-new-historia" class="px-5 py-3 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded transition cursor-pointer">
+                            + Nuevo Expediente
+                        </button>
+                    </div>
+
+                    <!-- Formulario Editor de Historia (oculto hasta crear/editar) -->
+                    <form id="form-historia" class="hidden bg-neutral-900/60 border border-neutral-800 rounded-lg p-6 md:p-8 space-y-6">
+                        <div class="flex items-center justify-between border-b border-neutral-800 pb-4">
+                            <h3 id="historia-form-title" class="text-xl font-serif text-white">Nuevo Expediente</h3>
+                            <button type="button" id="btn-cancel-historia" class="text-xs text-neutral-400 hover:text-white uppercase tracking-wider cursor-pointer">
+                                Cerrar Editor ✕
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="h-original-slug" />
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div class="md:col-span-2">
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Título del Expediente *</label>
+                                <input type="text" id="h-title" required placeholder="Ej: El Sanatorio de Durán" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Ubicación / País *</label>
+                                <input type="text" id="h-location" required placeholder="Ej: Cartago, Costa Rica" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Autor / Fuente</label>
+                                <input type="text" id="h-author" placeholder="Archivo Central" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Fecha de Publicación</label>
+                                <input type="date" id="h-date" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Nivel de Peligro</label>
+                                <select id="h-danger" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none">
+                                    <option value="Bajo">Bajo</option>
+                                    <option value="Moderado">Moderado</option>
+                                    <option value="Alto" selected>Alto</option>
+                                    <option value="Extremo">Extremo</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Estado</label>
+                                <select id="h-status" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none">
+                                    <option value="published">Publicado (Visible)</option>
+                                    <option value="draft">Borrador (Oculto)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-end">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Categorías / Etiquetas (separadas por coma)</label>
+                                <input type="text" id="h-tags" placeholder="Ej: Fantasmas, Hospital, Psicofonías" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div class="flex flex-wrap gap-6 py-2">
+                                <label class="inline-flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
+                                    <input type="checkbox" id="h-is-new" class="accent-red-700 w-4 h-4" />
+                                    <span>Insignia "Nuevo"</span>
+                                </label>
+                                <label class="inline-flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
+                                    <input type="checkbox" id="h-is-popular" class="accent-red-700 w-4 h-4" />
+                                    <span>Insignia "Popular"</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Imagen principal -->
+                        <div class="p-4 rounded bg-black/60 border border-neutral-800 space-y-3">
+                            <label class="block text-[11px] uppercase tracking-wider text-neutral-300 font-bold">Fotografía de Portada *</label>
+                            <div class="flex flex-col md:flex-row gap-4 items-start md:items-center">
+                                <img id="h-image-preview" src="/img/munecas.jpg" alt="Vista previa" class="w-28 h-20 object-cover rounded border border-neutral-700 bg-neutral-900 shrink-0" />
+                                <div class="flex-1 w-full space-y-2">
+                                    <input type="text" id="h-image" placeholder="/img/munecas.jpg o URL de imagen" class="w-full bg-neutral-950 border border-neutral-800 focus:border-red-700 rounded px-3 py-2 text-xs text-white outline-none" />
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="px-3 py-1.5 bg-red-900/60 hover:bg-red-800 text-white text-xs rounded cursor-pointer transition">
+                                            Subir imagen desde mi PC/Celular
+                                            <input type="file" id="h-image-upload" accept="image/*" class="hidden" />
+                                        </label>
+                                        <button type="button" data-pick-target="h-image" class="open-media-picker px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs rounded cursor-pointer transition">
+                                            Elegir de la Biblioteca
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Galería de imágenes adicionales -->
+                        <div class="p-4 rounded bg-black/60 border border-neutral-800 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="block text-[11px] uppercase tracking-wider text-neutral-300 font-bold">Galería de Evidencias Fotográficas</span>
+                                    <span class="text-xs text-neutral-500">Se mostrarán con visor ampliable (Lightbox) dentro del expediente.</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <label class="px-3 py-1.5 bg-neutral-800 hover:bg-red-900/70 text-white text-xs rounded cursor-pointer transition">
+                                        + Subir Fotos a la Galería
+                                        <input type="file" id="h-gallery-upload" accept="image/*" multiple class="hidden" />
+                                    </label>
+                                    <button type="button" data-pick-gallery="historia" class="open-media-picker px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs rounded cursor-pointer transition">
+                                        + Añadir de Biblioteca
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="h-gallery-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                        </div>
+
+                        <!-- Video y Audio opcionales -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Video Opcional (Enlace de YouTube o MP4)</label>
+                                <input type="text" id="h-video" placeholder="https://www.youtube.com/watch?v=..." class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Audio / Psicofonía Opcional (MP3 o WAV)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="h-audio" placeholder="/audio/ambiente.mp3" class="flex-1 bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                                    <label class="px-3 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-xs text-white rounded cursor-pointer shrink-0 flex items-center">
+                                        Subir Audio
+                                        <input type="file" id="h-audio-upload" accept="audio/*" class="hidden" />
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Extracto -->
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Resumen Corto (aparece en las tarjetas) *</label>
+                            <textarea id="h-extract" rows="2" required placeholder="Breve descripción inquietante para atraer al lector..." class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded p-3.5 text-sm text-white outline-none"></textarea>
+                        </div>
+
+                        <!-- Cuerpo con barra de herramientas -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label class="text-[11px] uppercase tracking-wider text-neutral-400">Relato Completo *</label>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" data-md-target="h-content" data-md-Action="bold" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white font-bold cursor-pointer">B</button>
+                                    <button type="button" data-md-target="h-content" data-md-Action="italic" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white italic cursor-pointer">I</button>
+                                    <button type="button" data-md-target="h-content" data-md-Action="h2" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white cursor-pointer">Subtítulo</button>
+                                    <button type="button" data-md-target="h-content" data-md-Action="quote" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white cursor-pointer">“Cita”</button>
+                                    <label class="px-2.5 py-1 bg-neutral-800 hover:bg-red-900/70 text-xs rounded text-white cursor-pointer">
+                                        + Foto en Texto
+                                        <input type="file" data-inline-target="h-content" accept="image/*" class="inline-img-upload hidden" />
+                                    </label>
+                                </div>
+                            </div>
+                            <textarea id="h-content" rows="10" required placeholder="Escribe aquí la historia completa. Separa los párrafos con una línea en blanco..." class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded p-4 text-sm text-neutral-100 leading-relaxed outline-none font-sans"></textarea>
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button type="button" id="btn-cancel-historia-2" class="px-6 py-3 border border-neutral-700 text-neutral-300 hover:text-white text-xs uppercase tracking-widest rounded cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="px-8 py-3 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded shadow-lg cursor-pointer">
+                                Guardar Expediente
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Lista de Historias -->
+                    <div id="historias-admin-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </section>
+
+                <!-- ==================== TAB 2: NOTICIAS ==================== -->
+                <section id="panel-noticias" class="cms-panel hidden space-y-8">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-serif text-white">Noticias y Boletines Paranormales</h2>
+                            <p class="text-xs text-neutral-400 mt-1">Publica reportajes, hallazgos recientes, videos, comunicados y noticias de última hora.</p>
+                        </div>
+                        <button type="button" id="btn-new-noticia" class="px-5 py-3 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded transition cursor-pointer">
+                            + Publicar Noticia
+                        </button>
+                    </div>
+
+                    <!-- Formulario Editor de Noticia -->
+                    <form id="form-noticia" class="hidden bg-neutral-900/60 border border-neutral-800 rounded-lg p-6 md:p-8 space-y-6">
+                        <div class="flex items-center justify-between border-b border-neutral-800 pb-4">
+                            <h3 id="noticia-form-title" class="text-xl font-serif text-white">Nueva Noticia</h3>
+                            <button type="button" id="btn-cancel-noticia" class="text-xs text-neutral-400 hover:text-white uppercase tracking-wider cursor-pointer">
+                                Cerrar Editor ✕
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="n-original-slug" />
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div class="md:col-span-2">
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Titular de la Noticia *</label>
+                                <input type="text" id="n-title" required placeholder="Ej: Registran luces inexplicables sobre el volcán Chaparrastique" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Categoría *</label>
+                                <input type="text" id="n-category" list="news-categories" required placeholder="Ej: Investigación" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                                <datalist id="news-categories">
+                                    <option value="Investigación"></option>
+                                    <option value="Avistamiento"></option>
+                                    <option value="Arqueología Oscura"></option>
+                                    <option value="Psicofonías"></option>
+                                    <option value="Fenómenos Térmicos"></option>
+                                    <option value="Crónica"></option>
+                                </datalist>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Lugar / Ciudad</label>
+                                <input type="text" id="n-location" placeholder="San Miguel, El Salvador" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Autor / Redactor</label>
+                                <input type="text" id="n-author" placeholder="Redacción Mal Espíritu" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Fecha</label>
+                                <input type="date" id="n-date" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Estado</label>
+                                <select id="n-status" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none">
+                                    <option value="published">Publicada</option>
+                                    <option value="draft">Borrador</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-end">
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Fuente / Agencia (Opcional)</label>
+                                <input type="text" id="n-source" placeholder="Ej: Corresponsalía Local" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Video Opcional (YouTube o MP4)</label>
+                                <input type="text" id="n-video" placeholder="https://www.youtube.com/watch?v=..." class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3.5 py-2.5 text-sm text-white outline-none" />
+                            </div>
+                            <div class="py-2">
+                                <label class="inline-flex items-center gap-2 text-xs text-red-400 font-bold cursor-pointer">
+                                    <input type="checkbox" id="n-breaking" class="accent-red-700 w-4 h-4" />
+                                    <span>Marcar como "Última Hora"</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Imagen principal de noticia -->
+                        <div class="p-4 rounded bg-black/60 border border-neutral-800 space-y-3">
+                            <label class="block text-[11px] uppercase tracking-wider text-neutral-300 font-bold">Imagen Principal de la Noticia *</label>
+                            <div class="flex flex-col md:flex-row gap-4 items-start md:items-center">
+                                <img id="n-image-preview" src="/img/espana.jpg" alt="Vista previa" class="w-28 h-20 object-cover rounded border border-neutral-700 bg-neutral-900 shrink-0" />
+                                <div class="flex-1 w-full space-y-2">
+                                    <input type="text" id="n-image" placeholder="/img/espana.jpg o URL" class="w-full bg-neutral-950 border border-neutral-800 focus:border-red-700 rounded px-3 py-2 text-xs text-white outline-none" />
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="px-3 py-1.5 bg-red-900/60 hover:bg-red-800 text-white text-xs rounded cursor-pointer transition">
+                                            Subir foto desde mi PC/Celular
+                                            <input type="file" id="n-image-upload" accept="image/*" class="hidden" />
+                                        </label>
+                                        <button type="button" data-pick-target="n-image" class="open-media-picker px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs rounded cursor-pointer transition">
+                                            Elegir de la Biblioteca
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Galería noticia -->
+                        <div class="p-4 rounded bg-black/60 border border-neutral-800 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="block text-[11px] uppercase tracking-wider text-neutral-300 font-bold">Galería Fotográfica de la Noticia (Opcional)</span>
+                                <div class="flex gap-2">
+                                    <label class="px-3 py-1.5 bg-neutral-800 hover:bg-red-900/70 text-white text-xs rounded cursor-pointer transition">
+                                        + Subir Fotos
+                                        <input type="file" id="n-gallery-upload" accept="image/*" multiple class="hidden" />
+                                    </label>
+                                    <button type="button" data-pick-gallery="noticia" class="open-media-picker px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs rounded cursor-pointer transition">
+                                        + Añadir de Biblioteca
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="n-gallery-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1.5">Resumen / Entradilla *</label>
+                            <textarea id="n-summary" rows="2" required placeholder="Resumen principal de la noticia..." class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded p-3.5 text-sm text-white outline-none"></textarea>
+                        </div>
+
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label class="text-[11px] uppercase tracking-wider text-neutral-400">Cuerpo de la Noticia *</label>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" data-md-target="n-content" data-md-Action="bold" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white font-bold cursor-pointer">B</button>
+                                    <button type="button" data-md-target="n-content" data-md-Action="italic" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white italic cursor-pointer">I</button>
+                                    <button type="button" data-md-target="n-content" data-md-Action="h2" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white cursor-pointer">Subtítulo</button>
+                                    <button type="button" data-md-target="n-content" data-md-Action="quote" class="md-tool px-2.5 py-1 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white cursor-pointer">“Cita”</button>
+                                    <label class="px-2.5 py-1 bg-neutral-800 hover:bg-red-900/70 text-xs rounded text-white cursor-pointer">
+                                        + Foto en Texto
+                                        <input type="file" data-inline-target="n-content" accept="image/*" class="inline-img-upload hidden" />
+                                    </label>
+                                </div>
+                            </div>
+                            <textarea id="n-content" rows="9" required placeholder="Desarrolla la noticia aquí..." class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded p-4 text-sm text-neutral-100 leading-relaxed outline-none"></textarea>
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button type="button" id="btn-cancel-noticia-2" class="px-6 py-3 border border-neutral-700 text-neutral-300 hover:text-white text-xs uppercase tracking-widest rounded cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="px-8 py-3 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded shadow-lg cursor-pointer">
+                                Guardar Noticia
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Lista de Noticias -->
+                    <div id="noticias-admin-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </section>
+
+                <!-- ==================== TAB 3: CONFESIONES ==================== -->
+                <section id="panel-confesiones" class="cms-panel hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-serif text-white">Bandeja de Confesiones de Lectores</h2>
+                        <p class="text-xs text-neutral-400 mt-1">
+                            Aquí llegan directamente los relatos y evidencias enviados en "Confiesa tu Historia". Puedes publicarlos como expediente con un clic o editarlos antes.
+                        </p>
+                    </div>
+                    <div id="confesiones-admin-list" class="space-y-4"></div>
+                </section>
+
+                <!-- ==================== TAB 4: PORTADA Y TEXTOS ==================== -->
+                <section id="panel-portada" class="cms-panel hidden">
+                    <form id="form-settings" class="space-y-8 bg-neutral-900/50 border border-neutral-800 rounded-lg p-6 md:p-8">
+                        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+                            <div>
+                                <h2 class="text-2xl font-serif text-white">Personalizar Portada y Textos del Sitio</h2>
+                                <p class="text-xs text-neutral-400 mt-1">Cambia títulos del Hero 3D, la Historia Destacada del Mes, Curiosidades y SEO sin tocar código.</p>
+                            </div>
+                            <button type="submit" class="px-7 py-3 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded shadow-lg cursor-pointer">
+                                Guardar Cambios de Portada
+                            </button>
+                        </div>
+
+                        <!-- Bloque 1: Hero 3D -->
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-bold uppercase tracking-widest text-red-500">1. Sección Principal (Hero 3D con Niebla)</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Etiqueta Superior</label>
+                                    <input type="text" id="s-hero-kicker" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Título Principal (Blanco)</label>
+                                    <input type="text" id="s-hero-line1" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Palabra Destacada (Rojo)</label>
+                                    <input type="text" id="s-hero-accent" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Subtítulo del Hero</label>
+                                    <input type="text" id="s-hero-subtitle" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Frase Resaltada</label>
+                                    <input type="text" id="s-hero-welcome" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Texto Botón Primario</label>
+                                    <input type="text" id="s-hero-cta1" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Texto Botón Secundario</label>
+                                    <input type="text" id="s-hero-cta2" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Fondo Personalizado Hero (vacío = bosque original)</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="s-hero-bg" placeholder="Predeterminado (Bosque y Estatua)" class="flex-1 bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-xs text-white outline-none" />
+                                        <button type="button" data-pick-target="s-hero-bg" class="open-media-picker px-2.5 py-2 bg-neutral-800 hover:bg-neutral-700 text-xs rounded text-white cursor-pointer">Elegir</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bloque 2: Historia Destacada del Mes -->
+                        <div class="space-y-4 pt-4 border-t border-neutral-800">
+                            <h3 class="text-sm font-bold uppercase tracking-widest text-red-500">2. Historia Destacada en Portada</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Expediente Destacado</label>
+                                    <select id="s-featured-slug" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Título de Sección</label>
+                                    <input type="text" id="s-featured-label" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Insignia Roja</label>
+                                    <input type="text" id="s-featured-badge" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bloque 3: Curiosidades del Más Allá -->
+                        <div class="space-y-4 pt-4 border-t border-neutral-800">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-sm font-bold uppercase tracking-widest text-red-500">3. Tarjetas de "Curiosidades del Más Allá"</h3>
+                                <button type="button" id="btn-add-curiosity" class="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-xs text-white rounded cursor-pointer">
+                                    + Añadir Curiosidad
+                                </button>
+                            </div>
+                            <div id="curiosities-editor-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                        </div>
+
+                        <!-- Bloque 4: Buzón, SEO y Pie de página -->
+                        <div class="space-y-4 pt-4 border-t border-neutral-800">
+                            <h3 class="text-sm font-bold uppercase tracking-widest text-red-500">4. Buzón de Lectores, SEO y Pie de Página</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Título del Buzón</label>
+                                    <input type="text" id="s-inbox-title" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Descripción del Buzón</label>
+                                    <input type="text" id="s-inbox-subtitle" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Descripción SEO (Google y Redes Sociales)</label>
+                                    <input type="text" id="s-seo-desc" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] uppercase tracking-wider text-neutral-400 mb-1">Texto del Footer</label>
+                                    <input type="text" id="s-footer-text" class="w-full bg-black border border-neutral-800 focus:border-red-700 rounded px-3 py-2.5 text-sm text-white outline-none" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-4 border-t border-neutral-800">
+                            <button type="submit" class="px-8 py-3.5 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-widest rounded shadow-lg cursor-pointer">
+                                Guardar Cambios de Portada
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ==================== TAB 5: MULTIMEDIA ==================== -->
+                <section id="panel-multimedia" class="cms-panel hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-serif text-white">Biblioteca de Imágenes y Audio</h2>
+                        <p class="text-xs text-neutral-400 mt-1">Sube fotografías, evidencias o psicofonías desde tu dispositivo para usarlas en cualquier noticia o expediente.</p>
+                    </div>
+
+                    <label id="media-dropzone" class="block border-2 border-dashed border-neutral-700 hover:border-red-700 rounded-lg p-10 text-center bg-neutral-900/30 hover:bg-neutral-900/60 transition cursor-pointer">
+                        <span class="block text-white font-serif text-xl mb-1">Arrastra archivos aquí o haz clic para subir</span>
+                        <span class="block text-xs text-neutral-500">Formatos soportados: JPG, PNG, WEBP, GIF, MP3, WAV, MP4 (máx. 15 MB por archivo)</span>
+                        <input type="file" id="library-file-input" accept="image/*,audio/*,video/*" multiple class="hidden" />
+                    </label>
+
+                    <div id="media-library-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+                </section>
+            </main>
+
+            <!-- Modal Selector de Biblioteca Multimedia -->
+            <div id="media-picker-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-neutral-950 border border-neutral-800 rounded-lg max-w-4xl w-full max-h-[85vh] flex flex-col">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-neutral-800">
+                        <h3 class="text-lg font-serif text-white">Seleccionar Imagen de la Biblioteca</h3>
+                        <button type="button" id="close-media-picker" class="text-neutral-400 hover:text-white text-sm cursor-pointer">Cerrar ✕</button>
+                    </div>
+                    <div id="media-picker-grid" class="p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+                </div>
+            </div>
+
+            <script is:inline id="initial-cms-json" type="application/json" set:html={JSON.stringify(initialDb)}></script>
+        </div>
+    )}
+</Layout>
+
+<script>
+    function initAdminPage() {
+        // --- 1. LOGIN ---
+        const loginForm = document.getElementById('admin-login-form') as HTMLFormElement | null;
+        if (loginForm) {
+            const passInput = document.getElementById('admin-password') as HTMLInputElement | null;
+            const toggleBtn = document.getElementById('toggle-pass-btn');
+            const errBox = document.getElementById('login-error');
+            const submitBtn = document.getElementById('login-submit-btn') as HTMLButtonElement | null;
+
+            toggleBtn?.addEventListener('click', () => {
+                if (!passInput) return;
+                const isPass = passInput.type === 'password';
+                passInput.type = isPass ? 'text' : 'password';
+                toggleBtn.textContent = isPass ? 'Ocultar' : 'Mostrar';
+            });
+
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!passInput || !submitBtn) return;
+                errBox?.classList.add('hidden');
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Verificando...';
+                try {
+                    const res = await fetch('/api/admin/auth', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'login', password: passInput.value }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.ok) {
+                        window.location.reload();
+                    } else {
+                        if (errBox) {
+                            errBox.textContent = data.error || 'Contraseña incorrecta.';
+                            errBox.classList.remove('hidden');
+                        }
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Entrar al Panel';
+                    }
+                } catch {
+                    if (errBox) {
+                        errBox.textContent = 'Error de conexión con el servidor.';
+                        errBox.classList.remove('hidden');
+                    }
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Entrar al Panel';
+                }
+            });
+            return;
+        }
+
+        // --- 2. DASHBOARD DEL PROPIETARIO ---
+        const seedEl = document.getElementById('initial-cms-json');
+        if (!seedEl) return;
+
+        let db = JSON.parse(seedEl.textContent || '{}');
+        let hGallery: Array<{ url: string; caption: string }> = [];
+        let nGallery: Array<{ url: string; caption: string }> = [];
+        let pickerTargetInputId: string | null = null;
+        let pickerGalleryMode: 'historia' | 'noticia' | null = null;
+
+        const toast = document.getElementById('cms-toast');
+        let toastTimer = 0;
+        function showToast(msg: string, isError = false) {
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.className = `fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-lg shadow-2xl border text-xs font-bold uppercase tracking-wider ${
+                isError
+                    ? 'bg-red-950 border-red-700 text-red-200'
+                    : 'bg-emerald-950 border-emerald-700 text-emerald-200'
+            }`;
+            clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(() => toast.classList.add('hidden'), 3600);
+        }
+
+        function esc(str: unknown): string {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Logout
+        document.getElementById('logout-btn')?.addEventListener('click', async () => {
+            await fetch('/api/admin/auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'logout' }),
+            });
+            window.location.reload();
+        });
+
+        // Navegación de pestañas
+        function switchTab(tabName: string) {
+            document.querySelectorAll<HTMLElement>('.cms-panel').forEach((panel) => {
+                panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+            });
+            document.querySelectorAll<HTMLElement>('.cms-tab-btn').forEach((btn) => {
+                const active = btn.dataset.tab === tabName;
+                btn.classList.toggle('bg-red-800', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('bg-neutral-900', !active);
+                btn.classList.toggle('text-neutral-400', !active);
+            });
+        }
+
+        document.querySelectorAll<HTMLElement>('.cms-tab-btn').forEach((btn) => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab || 'historias'));
+        });
+        document.querySelectorAll<HTMLElement>('[data-goto-tab]').forEach((card) => {
+            card.addEventListener('click', () => switchTab(card.dataset.gotoTab || 'historias'));
+        });
+
+        async function cmsAction(payload: Record<string, unknown>) {
+            const res = await fetch('/api/admin/cms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || 'No se pudo completar la operación');
+            }
+            if (data.db) {
+                db = data.db;
+                renderAll();
+            }
+            return data;
+        }
+
+        async function uploadSingleFile(file: File) {
+            const fd = new FormData();
+            fd.append('file', file);
+            const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || 'Error subiendo archivo');
+            }
+            // Añadir a la biblioteca local del estado
+            db.media = [data.asset, ...(db.media || []).filter((m: { url: string }) => m.url !== data.asset.url)];
+            renderStats();
+            renderMediaLibrary();
+            return data.asset as { name: string; url: string; type: string };
+        }
+
+        // --- RENDER STATS ---
+        function renderStats() {
+            const pending = (db.confesiones || []).filter((c: { status: string }) => c.status === 'pending').length;
+            const sH = document.getElementById('stat-historias');
+            const sN = document.getElementById('stat-noticias');
+            const sC = document.getElementById('stat-confesiones');
+            const sM = document.getElementById('stat-media');
+            const bP = document.getElementById('badge-pending');
+            if (sH) sH.textContent = String((db.historias || []).length);
+            if (sN) sN.textContent = String((db.noticias || []).length);
+            if (sC) sC.textContent = String(pending);
+            if (sM) sM.textContent = String((db.media || []).length);
+            if (bP) bP.textContent = String(pending);
+        }
+
+        // --- GALERÍA HELPERS ---
+        function renderGalleryEditor(mode: 'historia' | 'noticia') {
+            const list = mode === 'historia' ? hGallery : nGallery;
+            const container = document.getElementById(mode === 'historia' ? 'h-gallery-list' : 'n-gallery-list');
+            if (!container) return;
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-xs text-neutral-500 col-span-2">Aún no hay fotos adicionales en la galería.</p>`;
+                return;
+            }
+            container.innerHTML = list
+                .map(
+                    (g, idx) => `
+                <div class="flex items-center gap-3 bg-neutral-950 border border-neutral-800 p-2.5 rounded">
+                    <img src="${esc(g.url)}" alt="" class="w-16 h-14 object-cover rounded shrink-0 bg-neutral-900" />
+                    <input
+                        type="text"
+                        data-gal-mode="${mode}"
+                        data-gal-idx="${idx}"
+                        value="${esc(g.caption || '')}"
+                        placeholder="Descripción / pie de foto..."
+                        class="gal-caption-input flex-1 bg-black border border-neutral-800 rounded px-2.5 py-1.5 text-xs text-white outline-none"
+                    />
+                    <button type="button" data-gal-remove="${mode}" data-gal-idx="${idx}" class="text-neutral-500 hover:text-red-400 text-xs px-2 py-1 cursor-pointer">✕</button>
+                </div>
+            `
+                )
+                .join('');
+
+            container.querySelectorAll<HTMLInputElement>('.gal-caption-input').forEach((inp) => {
+                inp.addEventListener('input', () => {
+                    const i = Number(inp.dataset.galIdx);
+                    const arr = inp.dataset.galMode === 'historia' ? hGallery : nGallery;
+                    if (arr[i]) arr[i].caption = inp.value;
+                });
+            });
+            container.querySelectorAll<HTMLButtonElement>('[data-gal-remove]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const i = Number(btn.dataset.galIdx);
+                    const m = btn.dataset.galRemove as 'historia' | 'noticia';
+                    if (m === 'historia') hGallery.splice(i, 1);
+                    else nGallery.splice(i, 1);
+                    renderGalleryEditor(m);
+                });
+            });
+        }
+
+        // --- TAB 1: HISTORIAS ---
+        const formHistoria = document.getElementById('form-historia') as HTMLFormElement | null;
+        function openHistoriaEditor(item?: Record<string, any>) {
+            if (!formHistoria) return;
+            formHistoria.classList.remove('hidden');
+            const titleEl = document.getElementById('historia-form-title');
+            if (titleEl) titleEl.textContent = item ? `Editar: ${item.title}` : 'Nuevo Expediente';
+
+            (document.getElementById('h-original-slug') as HTMLInputElement).value = item?.slug || '';
+            (document.getElementById('h-title') as HTMLInputElement).value = item?.title || '';
+            (document.getElementById('h-location') as HTMLInputElement).value = item?.location || '';
+            (document.getElementById('h-author') as HTMLInputElement).value = item?.author || 'Archivo Central';
+            (document.getElementById('h-date') as HTMLInputElement).value =
+                item?.publishedAt || new Date().toISOString().slice(0, 10);
+            (document.getElementById('h-danger') as HTMLSelectElement).value = item?.dangerLevel || 'Alto';
+            (document.getElementById('h-status') as HTMLSelectElement).value = item?.status || 'published';
+            (document.getElementById('h-tags') as HTMLInputElement).value = Array.isArray(item?.tags)
+                ? item.tags.join(', ')
+                : '';
+            (document.getElementById('h-is-new') as HTMLInputElement).checked = Boolean(item?.isNew ?? true);
+            (document.getElementById('h-is-popular') as HTMLInputElement).checked = Boolean(item?.isPopular);
+
+            const imgVal = item?.image || '/img/munecas.jpg';
+            (document.getElementById('h-image') as HTMLInputElement).value = imgVal;
+            (document.getElementById('h-image-preview') as HTMLImageElement).src = imgVal;
+
+            (document.getElementById('h-video') as HTMLInputElement).value = item?.videoUrl || '';
+            (document.getElementById('h-audio') as HTMLInputElement).value = item?.audioUrl || '';
+            (document.getElementById('h-extract') as HTMLTextAreaElement).value = item?.extract || '';
+            (document.getElementById('h-content') as HTMLTextAreaElement).value = item?.content || '';
+
+            hGallery = Array.isArray(item?.gallery)
+                ? item.gallery.map((g: any) => ({ url: g.url, caption: g.caption || '' }))
+                : [];
+            renderGalleryEditor('historia');
+            formHistoria.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        document.getElementById('btn-new-historia')?.addEventListener('click', () => openHistoriaEditor());
+        document.getElementById('btn-cancel-historia')?.addEventListener('click', () => formHistoria?.classList.add('hidden'));
+        document.getElementById('btn-cancel-historia-2')?.addEventListener('click', () => formHistoria?.classList.add('hidden'));
+
+        document.getElementById('h-image')?.addEventListener('input', (e) => {
+            const val = (e.target as HTMLInputElement).value.trim();
+            if (val) (document.getElementById('h-image-preview') as HTMLImageElement).src = val;
+        });
+
+        document.getElementById('h-image-upload')?.addEventListener('change', async (e) => {
+            const file = (e.target as HTMLInputElement).files?.[0];
+            if (!file) return;
+            try {
+                showToast('Subiendo imagen de portada...');
+                const asset = await uploadSingleFile(file);
+                (document.getElementById('h-image') as HTMLInputElement).value = asset.url;
+                (document.getElementById('h-image-preview') as HTMLImageElement).src = asset.url;
+                showToast('Imagen subida correctamente');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('h-gallery-upload')?.addEventListener('change', async (e) => {
+            const files = Array.from((e.target as HTMLInputElement).files || []);
+            if (!files.length) return;
+            try {
+                showToast(`Subiendo ${files.length} imagen(es)...`);
+                for (const f of files) {
+                    const asset = await uploadSingleFile(f);
+                    hGallery.push({ url: asset.url, caption: '' });
+                }
+                renderGalleryEditor('historia');
+                showToast('Fotos añadidas a la galería');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('h-audio-upload')?.addEventListener('change', async (e) => {
+            const file = (e.target as HTMLInputElement).files?.[0];
+            if (!file) return;
+            try {
+                showToast('Subiendo archivo de audio...');
+                const asset = await uploadSingleFile(file);
+                (document.getElementById('h-audio') as HTMLInputElement).value = asset.url;
+                showToast('Audio subido correctamente');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        formHistoria?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const originalSlug = (document.getElementById('h-original-slug') as HTMLInputElement).value;
+                const item = {
+                    title: (document.getElementById('h-title') as HTMLInputElement).value,
+                    location: (document.getElementById('h-location') as HTMLInputElement).value,
+                    author: (document.getElementById('h-author') as HTMLInputElement).value,
+                    publishedAt: (document.getElementById('h-date') as HTMLInputElement).value,
+                    dangerLevel: (document.getElementById('h-danger') as HTMLSelectElement).value,
+                    status: (document.getElementById('h-status') as HTMLSelectElement).value,
+                    tags: (document.getElementById('h-tags') as HTMLInputElement).value,
+                    isNew: (document.getElementById('h-is-new') as HTMLInputElement).checked,
+                    isPopular: (document.getElementById('h-is-popular') as HTMLInputElement).checked,
+                    image: (document.getElementById('h-image') as HTMLInputElement).value,
+                    gallery: hGallery,
+                    videoUrl: (document.getElementById('h-video') as HTMLInputElement).value,
+                    audioUrl: (document.getElementById('h-audio') as HTMLInputElement).value,
+                    extract: (document.getElementById('h-extract') as HTMLTextAreaElement).value,
+                    content: (document.getElementById('h-content') as HTMLTextAreaElement).value,
+                };
+                await cmsAction({ action: 'save_historia', originalSlug, item });
+                formHistoria.classList.add('hidden');
+                showToast('Expediente guardado y publicado');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        function renderHistoriasList() {
+            const box = document.getElementById('historias-admin-list');
+            if (!box) return;
+            const list = db.historias || [];
+            box.innerHTML = list
+                .map(
+                    (h: any) => `
+                <article class="bg-neutral-900/40 border border-neutral-800 rounded-lg overflow-hidden flex flex-col">
+                    <div class="relative h-44 bg-black">
+                        <img src="${esc(h.image)}" alt="${esc(h.title)}" class="w-full h-full object-cover opacity-85" />
+                        <div class="absolute top-2 left-2 flex flex-wrap gap-1.5">
+                            <span class="px-2 py-0.5 text-[10px] uppercase font-bold rounded ${
+                                h.status === 'draft' ? 'bg-amber-800 text-amber-100' : 'bg-emerald-900/90 text-emerald-200'
+                            }">${h.status === 'draft' ? 'Borrador' : 'Publicado'}</span>
+                            ${
+                                db.settings?.featuredStorySlug === h.slug
+                                    ? '<span class="px-2 py-0.5 text-[10px] uppercase font-bold rounded bg-red-700 text-white">Destacada del Mes</span>'
+                                    : ''
+                            }
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <span class="text-[10px] uppercase tracking-widest text-red-500 font-bold">${esc(h.location)} · ${esc(h.publishedAt || '')}</span>
+                        <h3 class="text-lg font-serif text-white mt-1 mb-2">${esc(h.title)}</h3>
+                        <p class="text-xs text-neutral-400 line-clamp-2 mb-4">${esc(h.extract)}</p>
+                        <div class="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-neutral-800/80">
+                            <a href="/historias/${encodeURIComponent(h.slug)}" target="_blank" class="text-xs text-neutral-400 hover:text-white">Ver ↗</a>
+                            <div class="flex gap-2">
+                                <button type="button" data-edit-h="${esc(h.slug)}" class="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white text-xs rounded cursor-pointer">Editar</button>
+                                <button type="button" data-del-h="${esc(h.slug)}" class="px-3 py-1.5 bg-red-950/60 hover:bg-red-900 text-red-300 hover:text-white text-xs rounded cursor-pointer">Eliminar</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `
+                )
+                .join('');
+
+            box.querySelectorAll<HTMLButtonElement>('[data-edit-h]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const found = (db.historias || []).find((x: any) => x.slug === btn.dataset.editH);
+                    if (found) openHistoriaEditor(found);
+                });
+            });
+            box.querySelectorAll<HTMLButtonElement>('[data-del-h]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const slug = btn.dataset.delH;
+                    if (!slug || !confirm('¿Eliminar este expediente permanentemente?')) return;
+                    try {
+                        await cmsAction({ action: 'delete_historia', slug });
+                        showToast('Expediente eliminado');
+                    } catch (err: any) {
+                        showToast(err.message, true);
+                    }
+                });
+            });
+        }
+
+        // --- TAB 2: NOTICIAS ---
+        const formNoticia = document.getElementById('form-noticia') as HTMLFormElement | null;
+        function openNoticiaEditor(item?: Record<string, any>) {
+            if (!formNoticia) return;
+            formNoticia.classList.remove('hidden');
+            const titleEl = document.getElementById('noticia-form-title');
+            if (titleEl) titleEl.textContent = item ? `Editar Noticia: ${item.title}` : 'Nueva Noticia Paranormal';
+
+            (document.getElementById('n-original-slug') as HTMLInputElement).value = item?.slug || '';
+            (document.getElementById('n-title') as HTMLInputElement).value = item?.title || '';
+            (document.getElementById('n-category') as HTMLInputElement).value = item?.category || 'Investigación';
+            (document.getElementById('n-location') as HTMLInputElement).value = item?.location || '';
+            (document.getElementById('n-author') as HTMLInputElement).value = item?.author || 'Redacción Mal Espíritu';
+            (document.getElementById('n-date') as HTMLInputElement).value =
+                item?.publishedAt || new Date().toISOString().slice(0, 10);
+            (document.getElementById('n-status') as HTMLSelectElement).value = item?.status || 'published';
+            (document.getElementById('n-source') as HTMLInputElement).value = item?.source || '';
+            (document.getElementById('n-video') as HTMLInputElement).value = item?.videoUrl || '';
+            (document.getElementById('n-breaking') as HTMLInputElement).checked = Boolean(item?.isBreaking);
+
+            const imgVal = item?.image || '/img/espana.jpg';
+            (document.getElementById('n-image') as HTMLInputElement).value = imgVal;
+            (document.getElementById('n-image-preview') as HTMLImageElement).src = imgVal;
+
+            (document.getElementById('n-summary') as HTMLTextAreaElement).value = item?.summary || '';
+            (document.getElementById('n-content') as HTMLTextAreaElement).value = item?.content || '';
+
+            nGallery = Array.isArray(item?.gallery)
+                ? item.gallery.map((g: any) => ({ url: g.url, caption: g.caption || '' }))
+                : [];
+            renderGalleryEditor('noticia');
+            formNoticia.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        document.getElementById('btn-new-noticia')?.addEventListener('click', () => openNoticiaEditor());
+        document.getElementById('btn-cancel-noticia')?.addEventListener('click', () => formNoticia?.classList.add('hidden'));
+        document.getElementById('btn-cancel-noticia-2')?.addEventListener('click', () => formNoticia?.classList.add('hidden'));
+
+        document.getElementById('n-image')?.addEventListener('input', (e) => {
+            const val = (e.target as HTMLInputElement).value.trim();
+            if (val) (document.getElementById('n-image-preview') as HTMLImageElement).src = val;
+        });
+
+        document.getElementById('n-image-upload')?.addEventListener('change', async (e) => {
+            const file = (e.target as HTMLInputElement).files?.[0];
+            if (!file) return;
+            try {
+                showToast('Subiendo foto de noticia...');
+                const asset = await uploadSingleFile(file);
+                (document.getElementById('n-image') as HTMLInputElement).value = asset.url;
+                (document.getElementById('n-image-preview') as HTMLImageElement).src = asset.url;
+                showToast('Foto subida correctamente');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('n-gallery-upload')?.addEventListener('change', async (e) => {
+            const files = Array.from((e.target as HTMLInputElement).files || []);
+            if (!files.length) return;
+            try {
+                showToast(`Subiendo ${files.length} foto(s)...`);
+                for (const f of files) {
+                    const asset = await uploadSingleFile(f);
+                    nGallery.push({ url: asset.url, caption: '' });
+                }
+                renderGalleryEditor('noticia');
+                showToast('Fotos añadidas a la noticia');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        formNoticia?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const originalSlug = (document.getElementById('n-original-slug') as HTMLInputElement).value;
+                const item = {
+                    title: (document.getElementById('n-title') as HTMLInputElement).value,
+                    category: (document.getElementById('n-category') as HTMLInputElement).value,
+                    location: (document.getElementById('n-location') as HTMLInputElement).value,
+                    author: (document.getElementById('n-author') as HTMLInputElement).value,
+                    publishedAt: (document.getElementById('n-date') as HTMLInputElement).value,
+                    status: (document.getElementById('n-status') as HTMLSelectElement).value,
+                    source: (document.getElementById('n-source') as HTMLInputElement).value,
+                    videoUrl: (document.getElementById('n-video') as HTMLInputElement).value,
+                    isBreaking: (document.getElementById('n-breaking') as HTMLInputElement).checked,
+                    image: (document.getElementById('n-image') as HTMLInputElement).value,
+                    gallery: nGallery,
+                    summary: (document.getElementById('n-summary') as HTMLTextAreaElement).value,
+                    content: (document.getElementById('n-content') as HTMLTextAreaElement).value,
+                };
+                await cmsAction({ action: 'save_noticia', originalSlug, item });
+                formNoticia.classList.add('hidden');
+                showToast('Noticia publicada correctamente');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        function renderNoticiasList() {
+            const box = document.getElementById('noticias-admin-list');
+            if (!box) return;
+            const list = db.noticias || [];
+            if (!list.length) {
+                box.innerHTML = `<p class="text-sm text-neutral-500">Aún no hay noticias publicadas.</p>`;
+                return;
+            }
+            box.innerHTML = list
+                .map(
+                    (n: any) => `
+                <article class="bg-neutral-900/40 border border-neutral-800 rounded-lg overflow-hidden flex flex-col">
+                    <div class="relative h-44 bg-black">
+                        <img src="${esc(n.image)}" alt="${esc(n.title)}" class="w-full h-full object-cover opacity-85" />
+                        <div class="absolute top-2 left-2 flex gap-1.5">
+                            <span class="px-2 py-0.5 text-[10px] uppercase font-bold rounded bg-black/80 text-neutral-200 border border-white/10">${esc(n.category)}</span>
+                            ${
+                                n.isBreaking
+                                    ? '<span class="px-2 py-0.5 text-[10px] uppercase font-bold rounded bg-red-700 text-white">Última Hora</span>'
+                                    : ''
+                            }
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col">
+                        <span class="text-[10px] uppercase tracking-widest text-neutral-400">${esc(n.location)} · ${esc(n.publishedAt)}</span>
+                        <h3 class="text-lg font-serif text-white mt-1 mb-2 leading-snug">${esc(n.title)}</h3>
+                        <p class="text-xs text-neutral-400 line-clamp-2 mb-4">${esc(n.summary)}</p>
+                        <div class="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-neutral-800/80">
+                            <a href="/noticias/${encodeURIComponent(n.slug)}" target="_blank" class="text-xs text-neutral-400 hover:text-white">Ver ↗</a>
+                            <div class="flex gap-2">
+                                <button type="button" data-edit-n="${esc(n.slug)}" class="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white text-xs rounded cursor-pointer">Editar</button>
+                                <button type="button" data-del-n="${esc(n.slug)}" class="px-3 py-1.5 bg-red-950/60 hover:bg-red-900 text-red-300 hover:text-white text-xs rounded cursor-pointer">Eliminar</button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `
+                )
+                .join('');
+
+            box.querySelectorAll<HTMLButtonElement>('[data-edit-n]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const found = (db.noticias || []).find((x: any) => x.slug === btn.dataset.editN);
+                    if (found) openNoticiaEditor(found);
+                });
+            });
+            box.querySelectorAll<HTMLButtonElement>('[data-del-n]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const slug = btn.dataset.delN;
+                    if (!slug || !confirm('¿Eliminar esta noticia permanentemente?')) return;
+                    try {
+                        await cmsAction({ action: 'delete_noticia', slug });
+                        showToast('Noticia eliminada');
+                    } catch (err: any) {
+                        showToast(err.message, true);
+                    }
+                });
+            });
+        }
+
+        // --- TAB 3: CONFESIONES ---
+        function renderConfesionesList() {
+            const box = document.getElementById('confesiones-admin-list');
+            if (!box) return;
+            const list = db.confesiones || [];
+            if (!list.length) {
+                box.innerHTML = `<div class="p-10 text-center border border-neutral-800 rounded-lg text-neutral-500 text-sm">No hay confesiones recibidas todavía.</div>`;
+                return;
+            }
+            box.innerHTML = list
+                .map(
+                    (c: any) => `
+                <article class="p-6 rounded-lg border ${
+                    c.status === 'pending'
+                        ? 'bg-neutral-900/70 border-red-900/50'
+                        : 'bg-neutral-950/60 border-neutral-800 opacity-80'
+                }">
+                    <div class="flex flex-wrap items-start justify-between gap-4 mb-3">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-0.5 text-[10px] uppercase font-bold rounded ${
+                                    c.status === 'pending'
+                                        ? 'bg-red-800 text-white'
+                                        : c.status === 'approved'
+                                        ? 'bg-emerald-900 text-emerald-200'
+                                        : 'bg-neutral-800 text-neutral-400'
+                                }">
+                                    ${c.status === 'pending' ? 'Pendiente' : c.status === 'approved' ? 'Publicada' : 'Archivada'}
+                                </span>
+                                <span class="text-xs text-neutral-400">De: <strong class="text-white">${esc(c.name)}</strong> ${c.email ? `(${esc(c.email)})` : ''}</span>
+                                <span class="text-xs text-neutral-500">· ${esc(c.location)}</span>
+                            </div>
+                            <h3 class="text-xl font-serif text-white">${esc(c.title || 'Relato enviado por lector')}</h3>
+                        </div>
+                        <span class="text-[11px] text-neutral-500">${esc((c.createdAt || '').slice(0, 10))}</span>
+                    </div>
+
+                    <p class="text-sm text-neutral-300 leading-relaxed whitespace-pre-line mb-4 bg-black/50 p-4 rounded border border-neutral-800/80">${esc(c.message)}</p>
+
+                    ${
+                        c.imageUrl
+                            ? `<div class="mb-4"><span class="text-[10px] uppercase tracking-wider text-neutral-400 block mb-1">Evidencia fotográfica adjunta:</span><img src="${esc(c.imageUrl)}" alt="Evidencia" class="max-h-52 rounded border border-neutral-700" /></div>`
+                            : ''
+                    }
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        ${
+                            c.status !== 'approved'
+                                ? `<button type="button" data-pub-conf="${esc(c.id)}" class="px-4 py-2 bg-red-800 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider rounded cursor-pointer">
+                                    Publicar como Expediente (1 Clic)
+                                </button>
+                                <button type="button" data-edit-conf="${esc(c.id)}" class="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-white text-xs uppercase tracking-wider rounded cursor-pointer">
+                                    Revisar en Editor antes de Publicar
+                                </button>`
+                                : c.publishedSlug
+                                ? `<a href="/historias/${encodeURIComponent(c.publishedSlug)}" target="_blank" class="text-xs text-emerald-400 hover:underline">Ver expediente publicado ↗</a>`
+                                : ''
+                        }
+                        ${
+                            c.status === 'pending'
+                                ? `<button type="button" data-arch-conf="${esc(c.id)}" class="px-3 py-2 border border-neutral-700 text-neutral-400 hover:text-white text-xs rounded cursor-pointer">Archivar</button>`
+                                : ''
+                        }
+                        <button type="button" data-del-conf="${esc(c.id)}" class="px-3 py-2 text-red-400 hover:text-red-300 text-xs ml-auto cursor-pointer">Eliminar</button>
+                    </div>
+                </article>
+            `
+                )
+                .join('');
+
+            box.querySelectorAll<HTMLButtonElement>('[data-pub-conf]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    try {
+                        await cmsAction({ action: 'publish_confesion', id: btn.dataset.pubConf });
+                        showToast('¡Confesión convertida y publicada como Expediente!');
+                    } catch (err: any) {
+                        showToast(err.message, true);
+                    }
+                });
+            });
+
+            box.querySelectorAll<HTMLButtonElement>('[data-edit-conf]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const conf = (db.confesiones || []).find((x: any) => x.id === btn.dataset.editConf);
+                    if (!conf) return;
+                    switchTab('historias');
+                    openHistoriaEditor({
+                        title: conf.title || `Testimonio en ${conf.location}`,
+                        location: conf.location || '',
+                        author: `Testimonio: ${conf.name}`,
+                        image: conf.imageUrl || '/img/japon.jpg',
+                        gallery: conf.imageUrl ? [{ url: conf.imageUrl, caption: `Evidencia enviada por ${conf.name}` }] : [],
+                        extract: conf.message.slice(0, 170),
+                        content: conf.message,
+                        tags: ['Testimonios', 'Lectores'],
+                        isNew: true,
+                        dangerLevel: 'Moderado',
+                        status: 'published',
+                    });
+                });
+            });
+
+            box.querySelectorAll<HTMLButtonElement>('[data-arch-conf]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    await cmsAction({ action: 'update_confesion', id: btn.dataset.archConf, status: 'archived' });
+                    showToast('Confesión archivada');
+                });
+            });
+
+            box.querySelectorAll<HTMLButtonElement>('[data-del-conf]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (!confirm('¿Eliminar esta confesión?')) return;
+                    await cmsAction({ action: 'update_confesion', id: btn.dataset.delConf, remove: true });
+                    showToast('Confesión eliminada');
+                });
+            });
+        }
+
+        // --- TAB 4: PORTADA Y SETTINGS ---
+        let localCuriosities: Array<{ id: string; title: string; description: string }> = [];
+
+        function renderCuriositiesEditor() {
+            const box = document.getElementById('curiosities-editor-list');
+            if (!box) return;
+            box.innerHTML = localCuriosities
+                .map(
+                    (c, idx) => `
+                <div class="p-4 rounded bg-black/70 border border-neutral-800 space-y-2 relative">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] uppercase tracking-widest text-neutral-500">Tarjeta #${idx + 1}</span>
+                        <button type="button" data-del-cur="${idx}" class="text-xs text-neutral-500 hover:text-red-400 cursor-pointer">Quitar ✕</button>
+                    </div>
+                    <input type="text" data-cur-title="${idx}" value="${esc(c.title)}" placeholder="Título (ej: 3:00 AM)" class="w-full bg-neutral-950 border border-neutral-800 rounded px-3 py-2 text-sm text-red-400 font-bold outline-none" />
+                    <textarea rows="3" data-cur-desc="${idx}" placeholder="Explicación..." class="w-full bg-neutral-950 border border-neutral-800 rounded p-2.5 text-xs text-neutral-300 outline-none">${esc(c.description)}</textarea>
+                </div>
+            `
+                )
+                .join('');
+
+            box.querySelectorAll<HTMLInputElement>('[data-cur-title]').forEach((inp) => {
+                inp.addEventListener('input', () => {
+                    const i = Number(inp.dataset.curTitle);
+                    if (localCuriosities[i]) localCuriosities[i].title = inp.value;
+                });
+            });
+            box.querySelectorAll<HTMLTextAreaElement>('[data-cur-desc]').forEach((inp) => {
+                inp.addEventListener('input', () => {
+                    const i = Number(inp.dataset.curDesc);
+                    if (localCuriosities[i]) localCuriosities[i].description = inp.value;
+                });
+            });
+            box.querySelectorAll<HTMLButtonElement>('[data-del-cur]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    localCuriosities.splice(Number(btn.dataset.delCur), 1);
+                    renderCuriositiesEditor();
+                });
+            });
+        }
+
+        function renderSettingsForm() {
+            const s = db.settings || {};
+            const setVal = (id: string, val: string) => {
+                const el = document.getElementById(id) as HTMLInputElement | null;
+                if (el) el.value = val || '';
+            };
+            setVal('s-hero-kicker', s.heroKicker);
+            setVal('s-hero-line1', s.heroTitleLine1);
+            setVal('s-hero-accent', s.heroTitleAccent);
+            setVal('s-hero-subtitle', s.heroSubtitle);
+            setVal('s-hero-welcome', s.heroWelcome);
+            setVal('s-hero-cta1', s.heroPrimaryCtaText);
+            setVal('s-hero-cta2', s.heroSecondaryCtaText);
+            setVal('s-hero-bg', s.heroBackgroundImage || '');
+            setVal('s-featured-label', s.featuredSectionLabel);
+            setVal('s-featured-badge', s.featuredBadge);
+            setVal('s-inbox-title', s.inboxTitle);
+            setVal('s-inbox-subtitle', s.inboxSubtitle);
+            setVal('s-seo-desc', s.seoDescription);
+            setVal('s-footer-text', s.footerText);
+
+            const select = document.getElementById('s-featured-slug') as HTMLSelectElement | null;
+            if (select) {
+                select.innerHTML = (db.historias || [])
+                    .map(
+                        (h: any) =>
+                            `<option value="${esc(h.slug)}" ${h.slug === s.featuredStorySlug ? 'selected' : ''}>${esc(h.title)} (${esc(h.location)})</option>`
+                    )
+                    .join('');
+            }
+
+            localCuriosities = Array.isArray(s.curiosities)
+                ? s.curiosities.map((c: any) => ({ ...c }))
+                : [];
+            renderCuriositiesEditor();
+        }
+
+        document.getElementById('btn-add-curiosity')?.addEventListener('click', () => {
+            localCuriosities.push({
+                id: `cur-${Date.now()}`,
+                title: 'Nuevo Fenómeno',
+                description: 'Describe aquí el dato paranormal...',
+            });
+            renderCuriositiesEditor();
+        });
+
+        document.getElementById('form-settings')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const getVal = (id: string) => (document.getElementById(id) as HTMLInputElement)?.value || '';
+                const settings = {
+                    ...db.settings,
+                    heroKicker: getVal('s-hero-kicker'),
+                    heroTitleLine1: getVal('s-hero-line1'),
+                    heroTitleAccent: getVal('s-hero-accent'),
+                    heroSubtitle: getVal('s-hero-subtitle'),
+                    heroWelcome: getVal('s-hero-welcome'),
+                    heroPrimaryCtaText: getVal('s-hero-cta1'),
+                    heroSecondaryCtaText: getVal('s-hero-cta2'),
+                    heroBackgroundImage: getVal('s-hero-bg'),
+                    featuredStorySlug: (document.getElementById('s-featured-slug') as HTMLSelectElement)?.value || 'mexico',
+                    featuredSectionLabel: getVal('s-featured-label'),
+                    featuredBadge: getVal('s-featured-badge'),
+                    curiosities: localCuriosities,
+                    inboxTitle: getVal('s-inbox-title'),
+                    inboxSubtitle: getVal('s-inbox-subtitle'),
+                    seoDescription: getVal('s-seo-desc'),
+                    footerText: getVal('s-footer-text'),
+                };
+                await cmsAction({ action: 'save_settings', settings });
+                showToast('Portada actualizada en vivo');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        });
+
+        // --- TAB 5: BIBLIOTECA MULTIMEDIA & PICKER ---
+        function renderMediaLibrary() {
+            const grid = document.getElementById('media-library-grid');
+            const pickerGrid = document.getElementById('media-picker-grid');
+            const items = db.media || [];
+
+            if (grid) {
+                grid.innerHTML = items
+                    .map(
+                        (m: any) => `
+                    <div class="bg-neutral-900/60 border border-neutral-800 rounded overflow-hidden flex flex-col">
+                        <div class="h-32 bg-black flex items-center justify-center overflow-hidden">
+                            ${
+                                m.type === 'image'
+                                    ? `<img src="${esc(m.url)}" alt="${esc(m.name)}" class="w-full h-full object-cover" />`
+                                    : `<span class="text-xs uppercase tracking-widest text-red-400 font-bold px-3 text-center">${esc(m.type)}: ${esc(m.name)}</span>`
+                            }
+                        </div>
+                        <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                            <span class="text-[11px] text-neutral-300 truncate" title="${esc(m.name)}">${esc(m.name)}</span>
+                            <div class="flex items-center justify-between gap-1">
+                                <button type="button" data-copy-url="${esc(m.url)}" class="text-[10px] uppercase tracking-wider px-2 py-1 bg-neutral-800 hover:bg-neutral-700 text-white rounded cursor-pointer">Copiar URL</button>
+                                ${
+                                    !m.isBuiltIn
+                                        ? `<button type="button" data-del-media="${esc(m.url)}" class="text-[10px] text-red-400 hover:text-red-300 px-1.5 py-1 cursor-pointer">✕</button>`
+                                        : ''
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `
+                    )
+                    .join('');
+
+                grid.querySelectorAll<HTMLButtonElement>('[data-copy-url]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        navigator.clipboard.writeText(btn.dataset.copyUrl || '');
+                        showToast('URL copiada al portapapeles');
+                    });
+                });
+                grid.querySelectorAll<HTMLButtonElement>('[data-del-media]').forEach((btn) => {
+                    btn.addEventListener('click', async () => {
+                        await cmsAction({ action: 'delete_media', url: btn.dataset.delMedia });
+                        showToast('Archivo quitado de la biblioteca');
+                    });
+                });
+            }
+
+            if (pickerGrid) {
+                const imagesOnly = items.filter((m: any) => m.type === 'image');
+                pickerGrid.innerHTML = imagesOnly
+                    .map(
+                        (m: any) => `
+                    <button type="button" data-select-media="${esc(m.url)}" class="group text-left bg-neutral-900 border border-neutral-800 hover:border-red-600 rounded overflow-hidden cursor-pointer transition">
+                        <img src="${esc(m.url)}" alt="${esc(m.name)}" class="w-full h-28 object-cover group-hover:scale-105 transition" />
+                        <span class="block p-2 text-[11px] text-neutral-300 truncate">${esc(m.name)}</span>
+                    </button>
+                `
+                    )
+                    .join('');
+
+                pickerGrid.querySelectorAll<HTMLButtonElement>('[data-select-media]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const url = btn.dataset.selectMedia || '';
+                        if (pickerTargetInputId) {
+                            const inp = document.getElementById(pickerTargetInputId) as HTMLInputElement | null;
+                            if (inp) {
+                                inp.value = url;
+                                inp.dispatchEvent(new Event('input'));
+                            }
+                        } else if (pickerGalleryMode === 'historia') {
+                            hGallery.push({ url, caption: '' });
+                            renderGalleryEditor('historia');
+                        } else if (pickerGalleryMode === 'noticia') {
+                            nGallery.push({ url, caption: '' });
+                            renderGalleryEditor('noticia');
+                        }
+                        document.getElementById('media-picker-modal')?.classList.add('hidden');
+                    });
+                });
+            }
+        }
+
+        // Eventos del modal selector
+        document.querySelectorAll<HTMLButtonElement>('.open-media-picker').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                pickerTargetInputId = btn.dataset.pickTarget || null;
+                pickerGalleryMode = (btn.dataset.pickGallery as 'historia' | 'noticia') || null;
+                renderMediaLibrary();
+                document.getElementById('media-picker-modal')?.classList.remove('hidden');
+            });
+        });
+        document.getElementById('close-media-picker')?.addEventListener('click', () => {
+            document.getElementById('media-picker-modal')?.classList.add('hidden');
+        });
+
+        // Subida múltiple en Biblioteca Multimedia (clic + Drag & Drop)
+        const libInput = document.getElementById('library-file-input') as HTMLInputElement | null;
+        const dropzone = document.getElementById('media-dropzone');
+
+        async function handleLibraryFiles(files: File[]) {
+            if (!files.length) return;
+            try {
+                showToast(`Subiendo ${files.length} archivo(s)...`);
+                for (const f of files) {
+                    await uploadSingleFile(f);
+                }
+                showToast('Archivos añadidos a tu biblioteca');
+            } catch (err: any) {
+                showToast(err.message, true);
+            }
+        }
+
+        libInput?.addEventListener('change', () => handleLibraryFiles(Array.from(libInput.files || [])));
+        dropzone?.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('border-red-600');
+        });
+        dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('border-red-600'));
+        dropzone?.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-red-600');
+            handleLibraryFiles(Array.from(e.dataTransfer?.files || []));
+        });
+
+        // Barra de herramientas Markdown e inserción de foto en el texto
+        document.querySelectorAll<HTMLButtonElement>('.md-tool').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.mdTarget || '';
+                const action = btn.dataset.mdAction || '';
+                const ta = document.getElementById(targetId) as HTMLTextAreaElement | null;
+                if (!ta) return;
+                const start = ta.selectionStart;
+                const end = ta.selectionEnd;
+                const sel = ta.value.slice(start, end) || 'texto';
+                let insert = sel;
+                if (action === 'bold') insert = `**${sel}**`;
+                if (action === 'italic') insert = `*${sel}*`;
+                if (action === 'h2') insert = `\n## ${sel}\n`;
+                if (action === 'quote') insert = `\n> ${sel}\n`;
+                ta.setRangeText(insert, start, end, 'end');
+                ta.focus();
+            });
+        });
+
+        document.querySelectorAll<HTMLInputElement>('.inline-img-upload').forEach((inp) => {
+            inp.addEventListener('change', async () => {
+                const file = inp.files?.[0];
+                const targetId = inp.dataset.inlineTarget || '';
+                const ta = document.getElementById(targetId) as HTMLTextAreaElement | null;
+                if (!file || !ta) return;
+                try {
+                    showToast('Subiendo foto e insertándola en el texto...');
+                    const asset = await uploadSingleFile(file);
+                    const mdImg = `\n![Evidencia](${asset.url})\n`;
+                    ta.setRangeText(mdImg, ta.selectionStart, ta.selectionEnd, 'end');
+                    ta.focus();
+                    showToast('Imagen insertada en el texto');
+                } catch (err: any) {
+                    showToast(err.message, true);
+                }
+            });
+        });
+
+        function renderAll() {
+            renderStats();
+            renderHistoriasList();
+            renderNoticiasList();
+            renderConfesionesList();
+            renderSettingsForm();
+            renderMediaLibrary();
+        }
+
+        renderAll();
+    }
+
+    document.addEventListener('astro:page-load', initAdminPage);
+</script>

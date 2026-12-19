@@ -2,169 +2,329 @@
 // Archivo: src/pages/index.astro
 import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
-import { getCollection } from 'astro:content';
+import Footer from '../components/Footer.astro';
 import fondoHero from '../fondo.jpg';
+import { getPublishedHistorias, getPublishedNoticias, getSiteSettings } from '../lib/cms';
+import { estimateReadingTime, formatDateEs } from '../lib/utils';
 
-const allHistorias = await getCollection('historias');
+const [settings, allHistorias, allNoticias] = await Promise.all([
+    getSiteSettings(),
+    getPublishedHistorias(),
+    getPublishedNoticias(),
+]);
+
+const featuredStory =
+    allHistorias.find((h) => h.slug === settings.featuredStorySlug) || allHistorias[0];
 const historiasPortada = allHistorias.slice(0, 6);
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : path;
+const noticiasPortada = allNoticias.slice(0, 3);
+const breakingNews = allNoticias.find((n) => n.isBreaking);
+const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
 ---
 
-<Layout title="Inicio">
+<Layout title="Inicio" description={settings.seoDescription}>
 
     <Navbar />
 
-    <!-- 1. HERO SECTION -->
-    <main class="hero-stage relative min-h-[100svh] flex flex-col justify-center items-center text-center px-6 overflow-hidden bg-black">
+    <!-- 1. HERO SECTION (3D PARALLAX & VOLUMETRIC MOVING FOG) -->
+    <main id="hero-stage" class="hero-stage relative min-h-[100svh] flex flex-col justify-center items-center text-center px-6 overflow-hidden bg-black">
 
-        <section class="hero-atmosphere absolute inset-0 w-full h-full pointer-events-none">
-            <!-- OPTIMIZACIÓN: width, height, eager -->
-            <img
-                src={fondoHero.src}
-                alt="Bosque oscuro con niebla"
-                class="hero-image w-full h-full object-cover"
-                width="1920"
-                height="1080"
-                loading="eager"
-                decoding="async"
-                data-parallax="-0.08"
-            />
-
-            <section
-                class="hero-fog absolute inset-0 z-0 animate-fog"
-                data-parallax="0.12"
-                style={`background-image: url('${publicUrl('/img/niebla.png')}'); background-size: cover; background-repeat: repeat-x;`}
-            ></section>
-
-            <section class="hero-veil absolute inset-0"></section>
-            <section class="hero-grain absolute inset-0"></section>
-        </section>
-
-        <section class="hero-content relative z-10 animate-fade-in-up max-w-5xl mx-auto" data-parallax="0.035">
-            <section class="hero-kicker inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-8">
-                <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
-                <span class="text-red-500 tracking-widest text-[10px] md:text-xs uppercase font-bold">Archivo Paranormal Mundial</span>
+        <!-- ESCENA 3D ATMOSFÉRICA -->
+        <section class="hero-rig pointer-events-none" aria-hidden="true">
+            <!-- Plano 1: Fondo profundo del bosque y cementerio (Z = -140px) -->
+            <section class="hero-layer hero-bg-plane absolute inset-0">
+                <img
+                    src={heroBgSrc}
+                    alt="Bosque oscuro con niebla"
+                    class="hero-image w-full h-full object-cover"
+                    width="1920"
+                    height="1080"
+                    loading="eager"
+                    decoding="async"
+                />
             </section>
 
-            <h1 class="hero-title mb-6 text-white font-serif">
-                El Miedo no tiene <br/>
-                <span class="italic text-red-700 drop-shadow-[0_0_35px_rgba(220,38,38,0.6)]">
-                    Fronteras
+            <!-- Plano 2: Resplandor vivo del farol y aura carmesí (Z = -95px) -->
+            <section class="hero-layer hero-lantern-plane absolute inset-0">
+                <span class="hero-lantern-glow"></span>
+                <span class="hero-crimson-aura"></span>
+            </section>
+
+            <!-- Plano 3: Niebla profunda entre los árboles (Z = -65px) -->
+            <section
+                class="hero-layer hero-fog-plane hero-fog-plane--back"
+                style="--fog-image: url('/img/niebla.png');"
+            >
+                <section class="hero-fog-track hero-fog-track--back">
+                    <span class="hero-fog-tile"></span>
+                    <span class="hero-fog-tile hero-fog-tile--flip"></span>
+                    <span class="hero-fog-tile"></span>
+                    <span class="hero-fog-tile hero-fog-tile--flip"></span>
+                </section>
+            </section>
+
+            <!-- Plano 4: Velo cinematográfico y grano (Z = -35px) -->
+            <section class="hero-layer hero-veil-plane absolute inset-0">
+                <section class="hero-veil absolute inset-0"></section>
+                <section class="hero-grain absolute inset-0"></section>
+            </section>
+
+            <!-- Plano 5: Niebla media densa y ondulante (Z = -5px) -->
+            <section
+                class="hero-layer hero-fog-plane hero-fog-plane--mid"
+                style="--fog-image: url('/img/niebla.png');"
+            >
+                <section class="hero-fog-track hero-fog-track--mid">
+                    <span class="hero-fog-tile"></span>
+                    <span class="hero-fog-tile hero-fog-tile--flip"></span>
+                    <span class="hero-fog-tile"></span>
+                    <span class="hero-fog-tile hero-fog-tile--flip"></span>
+                </section>
+            </section>
+
+            <!-- Plano 6: Cenizas / partículas espectrales flotando en 3D (Z = 45px) -->
+            <section class="hero-layer hero-embers-plane absolute inset-0">
+                <span class="hero-ember hero-ember--1"></span>
+                <span class="hero-ember hero-ember--2"></span>
+                <span class="hero-ember hero-ember--3"></span>
+                <span class="hero-ember hero-ember--4"></span>
+                <span class="hero-ember hero-ember--5"></span>
+                <span class="hero-ember hero-ember--6"></span>
+            </section>
+
+            <!-- Plano 7: Niebla baja en primer plano (Z = 95px) -->
+            <section
+                class="hero-layer hero-fog-plane hero-fog-plane--front"
+                style="--fog-image: url('/img/niebla.png');"
+            >
+                <section class="hero-fog-track hero-fog-track--front">
+                    <span class="hero-fog-tile"></span>
+                    <span class="hero-fog-tile hero-fog-tile--flip"></span>
+                    <span class="hero-fog-tile"></span>
+                    <span class="hero-fog-tile hero-fog-tile--flip"></span>
+                </section>
+            </section>
+        </section>
+
+        <!-- CONTENIDO HERO CON CAPAS DE PROFUNDIDAD 3D -->
+        <section class="hero-content hero-content-3d relative z-10 max-w-5xl mx-auto">
+            <section class="hero-depth-item hero-depth-kicker">
+                <section class="hero-kicker inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-8">
+                    <span class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
+                    <span class="text-red-500 tracking-widest text-[10px] md:text-xs uppercase font-bold">
+                        {settings.heroKicker}
+                    </span>
+                </section>
+            </section>
+
+            <h1 class="hero-title hero-depth-item hero-depth-title mb-6 text-white font-serif">
+                <span class="block">{settings.heroTitleLine1}</span>
+                <span class="hero-title-accent block italic text-red-700">
+                    {settings.heroTitleAccent}
                 </span>
             </h1>
 
-            <p class="hero-lede text-gray-300 leading-relaxed max-w-3xl mx-auto mb-12 font-light">
-                Desde las catacumbas de París hasta los bosques suicidas de Japón.
+            <p class="hero-lede hero-depth-item hero-depth-lede text-gray-300 leading-relaxed max-w-3xl mx-auto mb-12 font-light">
+                {settings.heroSubtitle}
                 <br class="hidden md:block" />
-                <span class="text-white font-semibold">Bienvenido al archivo.</span>
+                <span class="text-white font-semibold">{settings.heroWelcome}</span>
             </p>
 
-            <section class="flex flex-col md:flex-row gap-5 justify-center">
+            <section class="hero-depth-item hero-depth-cta flex flex-col sm:flex-row gap-5 justify-center">
                 <a href="#archivo" aria-label="Ir a leer los archivos" class="bg-white text-black px-10 py-4 rounded-sm font-bold tracking-widest hover:bg-gray-300 transition uppercase text-xs shadow-[0_0_20px_rgba(255,255,255,0.15)]">
-                    Leer Archivos
+                    {settings.heroPrimaryCtaText}
                 </a>
                 <a href="#buzon" aria-label="Ir a enviar historia" class="border border-neutral-700 text-gray-300 px-10 py-4 rounded-sm font-bold tracking-widest hover:text-white hover:border-red-800 hover:bg-red-900/10 transition uppercase text-xs backdrop-blur-sm">
-                    Enviar Historia
+                    {settings.heroSecondaryCtaText}
                 </a>
             </section>
         </section>
+
+        <!-- Fundido inferior suave hacia la siguiente sección -->
+        <section class="hero-bottom-fade absolute inset-x-0 bottom-0 h-28 pointer-events-none z-20" aria-hidden="true"></section>
     </main>
 
-    <!-- 2. SECCIÓN DESTACADA -->
-    <section class="py-24 px-6 bg-black relative z-10 border-t border-neutral-900">
-        <section class="max-w-6xl mx-auto">
-            <section class="flex items-center justify-center gap-4 mb-12 opacity-40">
-                <section class="h-px w-20 bg-red-900"></section>
-                <span class="text-red-700 text-[10px] uppercase tracking-[0.3em] font-bold">Selección del Editor</span>
-                <section class="h-px w-20 bg-red-900"></section>
+    <!-- CINTA DE ÚLTIMA HORA (si existe noticia marcada como Última Hora) -->
+    {breakingNews && (
+        <section class="bg-red-950/30 border-y border-red-900/40 px-6 py-3.5 relative z-20">
+            <section class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+                <div class="flex items-center gap-3">
+                    <span class="px-2.5 py-0.5 bg-red-700 text-white text-[10px] font-bold uppercase tracking-widest rounded-sm shrink-0 animate-pulse">
+                        Última Hora
+                    </span>
+                    <a href={`/noticias/${breakingNews.slug}`} class="text-xs md:text-sm text-neutral-200 hover:text-white font-medium line-clamp-1 transition">
+                        {breakingNews.title}
+                    </a>
+                </div>
+                <a href={`/noticias/${breakingNews.slug}`} class="text-[11px] uppercase tracking-widest text-red-400 hover:text-white shrink-0 transition">
+                    Leer boletín →
+                </a>
             </section>
+        </section>
+    )}
 
-            <section class="grid grid-cols-1 md:grid-cols-2 bg-black border border-neutral-900 group hover:border-red-900/30 transition duration-700 shadow-2xl">
-                <section class="relative h-[500px] overflow-hidden" data-parallax="-0.05">
-                    <!-- OPTIMIZACIÓN: Lazy Load -->
-                    <img
-                        src={`${base}/img/munecas.jpg`}
-                        class="absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-1000 opacity-80"
-                        alt="Fotografía de la Isla de las Muñecas"
-                        width="800"
-                        height="600"
-                        loading="lazy"
-                        decoding="async"
-                    />
-                    <section class="absolute top-4 left-4 bg-red-700 text-white text-[10px] font-bold px-3 py-1 uppercase tracking-widest shadow-lg">
-                        Historia del Mes
-                    </section>
+    <!-- 2. HISTORIA DESTACADA DEL MES (DINÁMICA DESDE EL PANEL) -->
+    {featuredStory && (
+        <section class="py-24 px-6 bg-black relative z-10 border-t border-neutral-900">
+            <section class="max-w-6xl mx-auto">
+                <section class="flex items-center justify-center gap-4 mb-12 opacity-60">
+                    <section class="h-px w-20 bg-red-900"></section>
+                    <span class="text-red-600 text-[10px] uppercase tracking-[0.3em] font-bold">{settings.featuredSectionLabel}</span>
+                    <section class="h-px w-20 bg-red-900"></section>
                 </section>
 
-                <section class="p-10 md:p-16 flex flex-col justify-center relative bg-gradient-to-b from-neutral-900 to-black" data-parallax="0.03">
-                    <span class="text-red-600 text-xs font-bold tracking-widest uppercase mb-2">Xochimilco, México</span>
-                    <h2 class="text-4xl md:text-5xl text-white mb-6 font-serif">La Isla de las <span class="italic text-red-800">Muñecas</span></h2>
-                    <p class="text-gray-400 mb-8 font-light leading-relaxed">
-                        Julián Santana Barrera encontró el cuerpo de una niña ahogada. Atormentado por su espíritu, comenzó a colgar muñecas en los árboles...
-                    </p>
+                <section class="grid grid-cols-1 md:grid-cols-2 bg-black border border-neutral-900 group hover:border-red-900/40 transition duration-700 shadow-2xl">
+                    <section class="relative h-[420px] md:h-[500px] overflow-hidden" data-parallax="-0.05">
+                        <img
+                            src={featuredStory.image}
+                            class="absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition duration-1000 opacity-80"
+                            alt={`Fotografía de ${featuredStory.title}`}
+                            width="800"
+                            height="600"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <section class="absolute top-4 left-4 bg-red-700 text-white text-[10px] font-bold px-3 py-1 uppercase tracking-widest shadow-lg">
+                            {settings.featuredBadge}
+                        </section>
+                        <section class="absolute bottom-4 left-4 bg-black/80 backdrop-blur border border-white/10 text-neutral-300 text-[10px] font-bold px-3 py-1 uppercase tracking-widest">
+                            Peligro: <span class="text-red-500">{featuredStory.dangerLevel || 'Alto'}</span>
+                        </section>
+                    </section>
 
-                    <a href={`${base}/historias/mexico`} aria-label="Leer la historia completa de la isla de las muñecas" class="text-white text-sm uppercase tracking-widest border-b border-red-900/30 pb-1 w-max hover:text-red-500 transition text-left cursor-pointer">
-                        Leer la crónica completa →
-                    </a>
+                    <section class="p-10 md:p-16 flex flex-col justify-center relative bg-gradient-to-b from-neutral-900/80 to-black" data-parallax="0.03">
+                        <section class="flex flex-wrap items-center gap-3 mb-3">
+                            <span class="text-red-600 text-xs font-bold tracking-widest uppercase">{featuredStory.location}</span>
+                            <span class="text-neutral-600 text-xs">·</span>
+                            <span class="text-neutral-500 text-xs">{estimateReadingTime(featuredStory.content)} min lectura</span>
+                        </section>
+                        <h2 class="text-4xl md:text-5xl text-white mb-6 font-serif leading-tight">
+                            {featuredStory.title}
+                        </h2>
+                        <p class="text-gray-400 mb-8 font-light leading-relaxed">
+                            {featuredStory.extract}
+                        </p>
+
+                        <a href={`/historias/${featuredStory.slug}`} class="text-white text-sm uppercase tracking-widest border-b border-red-900/40 pb-1 w-max hover:text-red-500 transition text-left cursor-pointer">
+                            Leer la crónica completa →
+                        </a>
+                    </section>
                 </section>
             </section>
         </section>
-    </section>
+    )}
 
-    <!-- 3. GRID DE HISTORIAS -->
+    <!-- 3. BOLETÍN DE NOTICIAS PARANORMALES (NUEVA SECCIÓN) -->
+    {noticiasPortada.length > 0 && (
+        <section class="py-24 px-6 bg-[#070708] relative z-10 border-t border-neutral-900">
+            <section class="max-w-6xl mx-auto">
+                <section class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-4">
+                    <div>
+                        <span class="text-red-600 text-[10px] font-bold uppercase tracking-[0.3em] block mb-2">Actualidad y Reportajes</span>
+                        <h2 class="text-3xl md:text-4xl text-white font-serif border-l-4 border-red-900 pl-5">
+                            Noticias del Misterio
+                        </h2>
+                    </div>
+                    <a href="/noticias" class="text-xs uppercase tracking-[0.2em] text-neutral-400 hover:text-red-500 transition font-bold">
+                        Ver todas las noticias →
+                    </a>
+                </section>
+
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {noticiasPortada.map((noticia) => (
+                        <a href={`/noticias/${noticia.slug}`} class="group flex flex-col bg-black border border-neutral-900 hover:border-red-900/50 transition duration-500">
+                            <section class="relative h-52 overflow-hidden">
+                                <img
+                                    src={noticia.image}
+                                    alt={noticia.title}
+                                    class="w-full h-full object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition duration-700"
+                                    loading="lazy"
+                                />
+                                <section class="absolute top-3 left-3 flex gap-2">
+                                    <span class="bg-black/85 backdrop-blur border border-white/10 text-neutral-200 text-[10px] uppercase tracking-wider font-bold px-2.5 py-1">
+                                        {noticia.category}
+                                    </span>
+                                    {noticia.isBreaking && (
+                                        <span class="bg-red-700 text-white text-[10px] uppercase tracking-wider font-bold px-2.5 py-1">
+                                            Última Hora
+                                        </span>
+                                    )}
+                                </section>
+                            </section>
+
+                            <section class="p-6 flex-1 flex flex-col">
+                                <span class="text-[11px] text-neutral-500 uppercase tracking-wider mb-2">
+                                    {noticia.location} · {formatDateEs(noticia.publishedAt)}
+                                </span>
+                                <h3 class="text-xl text-white font-serif leading-snug mb-3 group-hover:text-red-500 transition">
+                                    {noticia.title}
+                                </h3>
+                                <p class="text-sm text-neutral-400 font-light line-clamp-3 mb-5">
+                                    {noticia.summary}
+                                </p>
+                                <span class="mt-auto text-xs uppercase tracking-widest text-neutral-500 group-hover:text-white transition">
+                                    Leer reportaje →
+                                </span>
+                            </section>
+                        </a>
+                    ))}
+                </section>
+            </section>
+        </section>
+    )}
+
+    <!-- 4. GRID DE EXPEDIENTES RECIENTES -->
     <section id="archivo" class="bg-black py-24 px-6 relative z-10 border-t border-neutral-900">
         <section class="max-w-6xl mx-auto">
             <section class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
-                <h2 class="text-3xl text-white font-serif border-l-4 border-red-900 pl-6">
-                    Expedientes Recientes
+                <h2 class="text-3xl md:text-4xl text-white font-serif border-l-4 border-red-900 pl-6">
+                    Expedientes Clasificados
                 </h2>
                 <p class="text-gray-500 text-xs uppercase tracking-widest">
-                    Mostrando {historiasPortada.length} de {allHistorias.length}
+                    Mostrando {historiasPortada.length} de {allHistorias.length} expedientes
                 </p>
             </section>
 
             <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {historiasPortada.map((historia) => (
-                    <a href={`${base}/historias/${historia.id.split('.')[0]}`} class="group block" data-parallax={historia.data.isPopular ? '-0.035' : '0.02'} aria-label={`Leer historia: ${historia.data.title}`}>
+                    <a href={`/historias/${historia.slug}`} class="group block" data-parallax={historia.isPopular ? '-0.035' : '0.02'} aria-label={`Leer historia: ${historia.title}`}>
                         <article class="cursor-pointer h-full flex flex-col bg-neutral-900/10 border border-neutral-900 hover:border-neutral-700 transition duration-500 hover:bg-neutral-900/30">
 
                             <section class="overflow-hidden h-64 mb-5 relative">
-                                <!-- OPTIMIZACIÓN: Lazy Load en Grid -->
                                 <img
-                                    src={publicUrl(historia.data.image)}
-                                    alt={`Imagen de ${historia.data.title}`}
-                                    class="w-full h-full object-cover transition duration-700 group-hover:scale-110 opacity-60 group-hover:opacity-100"
+                                    src={historia.image}
+                                    alt={`Imagen de ${historia.title}`}
+                                    class="w-full h-full object-cover transition duration-700 group-hover:scale-110 opacity-65 group-hover:opacity-100"
                                     width="400"
                                     height="300"
                                     loading="lazy"
                                     decoding="async"
                                 />
-                                {historia.data.isNew && (
+                                {historia.isNew && (
                                     <section class="absolute top-2 left-2 bg-red-900 text-white text-[10px] px-2 py-1 uppercase font-bold shadow-md">Nuevo</section>
                                 )}
-                                {historia.data.isPopular && (
+                                {historia.isPopular && (
                                     <section class="absolute top-2 right-2 bg-black/80 backdrop-blur text-white text-[10px] px-2 py-1 uppercase font-bold border border-white/10">Popular</section>
                                 )}
                             </section>
 
                             <section class="flex-1 flex flex-col p-5 pt-0">
                                 <section class="flex flex-wrap gap-2 mb-3">
-                                    {historia.data.tags && historia.data.tags.map((tag) => (
-                                        <span class="text-[9px] border border-neutral-900 text-neutral-500 px-2 py-0.5 rounded-sm uppercase tracking-wider bg-black">{tag}</span>
+                                    {historia.tags && historia.tags.map((tag) => (
+                                        <span class="text-[9px] border border-neutral-800 text-neutral-400 px-2 py-0.5 rounded-sm uppercase tracking-wider bg-black">{tag}</span>
                                     ))}
                                 </section>
-                                <span class="text-red-700 text-[10px] font-bold tracking-widest uppercase mb-2">
-                                    {historia.data.location}
-                                </span>
+                                <section class="flex items-center justify-between text-[10px] uppercase tracking-widest mb-2">
+                                    <span class="text-red-700 font-bold">{historia.location}</span>
+                                    <span class="text-neutral-600">{estimateReadingTime(historia.content)} min</span>
+                                </section>
                                 <h3 class="text-2xl mb-3 text-white font-serif group-hover:text-red-600 transition leading-tight">
-                                    {historia.data.title}
+                                    {historia.title}
                                 </h3>
-                                <p class="text-neutral-500 text-sm leading-relaxed line-clamp-3 mb-6">
-                                    {historia.data.extract}
+                                <p class="text-neutral-400 text-sm leading-relaxed line-clamp-3 mb-6 font-light">
+                                    {historia.extract}
                                 </p>
-                                <span class="mt-auto text-xs text-gray-600 uppercase tracking-widest group-hover:text-white transition flex items-center gap-2">
-                                    Leer Expediente <span class="text-red-900 group-hover:translate-x-1 transition-transform">→</span>
+                                <span class="mt-auto text-xs text-gray-500 uppercase tracking-widest group-hover:text-white transition flex items-center gap-2">
+                                    Abrir Expediente <span class="text-red-800 group-hover:translate-x-1 transition-transform">→</span>
                                 </span>
                             </section>
                         </article>
@@ -173,110 +333,132 @@ const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : pa
             </section>
 
             <section class="mt-16 text-center">
-                <a href={`${base}/relatos`} aria-label="Ver archivo completo" class="inline-block px-10 py-4 border border-neutral-900 text-gray-500 hover:text-white hover:border-red-900 hover:bg-red-900/5 transition duration-300 uppercase tracking-[0.2em] text-xs font-bold">
-                    Ver el Archivo Completo
+                <a href="/relatos" aria-label="Ver archivo completo" class="inline-block px-10 py-4 border border-neutral-800 text-gray-400 hover:text-white hover:border-red-900 hover:bg-red-900/10 transition duration-300 uppercase tracking-[0.2em] text-xs font-bold">
+                    Ver el Archivo Completo ({allHistorias.length})
                 </a>
             </section>
         </section>
     </section>
 
-    <!-- 4. CURIOSIDADES -->
-    <section class="py-24 px-6 bg-black relative z-10 border-t border-neutral-900">
-        <section class="max-w-6xl mx-auto">
-            <h2 class="text-3xl text-white font-serif mb-12 text-center">Curiosidades del <span class="text-red-800 italic">Más Allá</span></h2>
+    <!-- 5. CURIOSIDADES (DINÁMICAS DESDE EL PANEL) -->
+    {settings.curiosities && settings.curiosities.length > 0 && (
+        <section class="py-24 px-6 bg-black relative z-10 border-t border-neutral-900">
+            <section class="max-w-6xl mx-auto">
+                <h2 class="text-3xl text-white font-serif mb-12 text-center">
+                    {settings.curiositiesTitle} <span class="text-red-800 italic">{settings.curiositiesAccent}</span>
+                </h2>
 
-            <section class="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
-                <section class="p-8 border border-neutral-900 bg-neutral-900/10 hover:border-red-900/30 transition" data-parallax="-0.025">
-                    <h3 class="text-red-700 font-bold text-xl mb-4">3:00 AM</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Conocida como "La Hora del Diablo". Se cree que en este momento la barrera entre los vivos y los muertos es más delgada.
-                    </p>
-                </section>
-                <section class="p-8 border border-neutral-900 bg-neutral-900/10 hover:border-red-900/30 transition" data-parallax="0.02">
-                    <h3 class="text-red-700 font-bold text-xl mb-4">EVP</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Fenómeno de Voz Electrónica. Sonidos captados en grabadoras que no son audibles para el oído humano en tiempo real.
-                    </p>
-                </section>
-                <section class="p-8 border border-neutral-900 bg-neutral-900/10 hover:border-red-900/30 transition" data-parallax="-0.018">
-                    <h3 class="text-red-700 font-bold text-xl mb-4">Pareidolia</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        El fenómeno psicológico que hace que veas caras en las sombras. Pero... ¿y si a veces esas caras realmente están ahí?
-                    </p>
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+                    {settings.curiosities.map((cur, idx) => (
+                        <section class="p-8 border border-neutral-900 bg-neutral-900/10 hover:border-red-900/30 transition" data-parallax={idx % 2 === 0 ? '-0.02' : '0.02'}>
+                            <h3 class="text-red-700 font-bold text-xl mb-4">{cur.title}</h3>
+                            <p class="text-gray-400 text-sm leading-relaxed">
+                                {cur.description}
+                            </p>
+                        </section>
+                    ))}
                 </section>
             </section>
         </section>
-    </section>
+    )}
 
-    <!-- 5. BUZÓN -->
+    <!-- 6. BUZÓN CONECTADO A LA BANDEJA DEL PROPIETARIO -->
     <section id="buzon" class="py-24 px-6 bg-black relative z-10 border-t border-neutral-900">
-        <section class="max-w-3xl mx-auto bg-neutral-900/10 p-8 md:p-12 border border-white/5 rounded-lg text-center shadow-2xl relative overflow-hidden">
-            <section class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1 bg-gradient-to-r from-transparent via-red-900/30 to-transparent opacity-50"></section>
-            <h2 class="text-3xl text-white font-serif mb-4">Confiesa tu Historia</h2>
-            <p class="text-gray-400 text-sm mb-8 font-light">El mundo necesita saber lo que viste. Tu identidad será protegida.</p>
+        <section class="max-w-3xl mx-auto bg-neutral-900/15 p-8 md:p-12 border border-white/10 rounded-lg text-center shadow-2xl relative overflow-hidden">
+            <section class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1 bg-gradient-to-r from-transparent via-red-900/50 to-transparent"></section>
+            <h2 class="text-3xl md:text-4xl text-white font-serif mb-4">{settings.inboxTitle}</h2>
+            <p class="text-gray-400 text-sm mb-8 font-light max-w-xl mx-auto">{settings.inboxSubtitle}</p>
 
             <form
                 id="contact-form"
-                action="https://formspree.io/f/mldzrejg"
+                action="/api/confesiones"
                 method="POST"
+                enctype="multipart/form-data"
                 class="space-y-4 text-left"
             >
-                <section class="grid grid-cols-2 gap-4">
+                <!-- Campo anti-spam oculto -->
+                <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" />
+
+                <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <section class="space-y-1">
-                        <label for="nombre" class="text-[10px] uppercase text-gray-600 tracking-widest pl-1">Nombre / Alias</label>
-                        <input type="text" id="nombre" name="nombre" required class="bg-black border border-neutral-900 p-3 text-white text-sm w-full focus:border-red-900 outline-none transition focus:ring-1 focus:ring-red-900/50 placeholder-neutral-800" />
+                        <label for="nombre" class="text-[10px] uppercase text-gray-400 tracking-widest pl-1">Nombre o Alias *</label>
+                        <input type="text" id="nombre" name="nombre" required placeholder="Ej: Testigo Anónimo" class="bg-black border border-neutral-800 p-3 text-white text-sm w-full focus:border-red-800 outline-none transition placeholder-neutral-700 rounded-sm" />
                     </section>
                     <section class="space-y-1">
-                        <label for="ubicacion" class="text-[10px] uppercase text-gray-600 tracking-widest pl-1">Ubicación</label>
-                        <input type="text" id="ubicacion" name="ubicacion" class="bg-black border border-neutral-900 p-3 text-white text-sm w-full focus:border-red-900 outline-none transition focus:ring-1 focus:ring-red-900/50 placeholder-neutral-800" />
+                        <label for="ubicacion" class="text-[10px] uppercase text-gray-400 tracking-widest pl-1">Ciudad / País del Suceso *</label>
+                        <input type="text" id="ubicacion" name="ubicacion" required placeholder="Ej: San Miguel, El Salvador" class="bg-black border border-neutral-800 p-3 text-white text-sm w-full focus:border-red-800 outline-none transition placeholder-neutral-700 rounded-sm" />
                     </section>
-                </section>
-                <section class="space-y-1">
-                    <label for="mensaje" class="text-[10px] uppercase text-gray-600 tracking-widest pl-1">Tu Relato</label>
-                    <textarea id="mensaje" name="mensaje" rows="5" required class="bg-black border border-neutral-900 p-3 text-white text-sm w-full focus:border-red-900 outline-none transition focus:ring-1 focus:ring-red-900/50 resize-none placeholder-neutral-800"></textarea>
                 </section>
 
-                <button id="submit-btn" type="submit" aria-label="Enviar historia" class="w-full bg-gradient-to-r from-red-950 to-red-900 hover:from-red-900 hover:to-red-800 text-white py-4 text-xs font-bold tracking-widest uppercase transition shadow-[0_5px_15px_rgba(153,27,27,0.1)] mt-4 cursor-pointer">
-                    Enviar al Archivo
+                <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <section class="space-y-1">
+                        <label for="titulo" class="text-[10px] uppercase text-gray-400 tracking-widest pl-1">Título de tu Experiencia *</label>
+                        <input type="text" id="titulo" name="titulo" required placeholder="Ej: Sombras en la carretera a las 3 AM" class="bg-black border border-neutral-800 p-3 text-white text-sm w-full focus:border-red-800 outline-none transition placeholder-neutral-700 rounded-sm" />
+                    </section>
+                    <section class="space-y-1">
+                        <label for="evidencia" class="text-[10px] uppercase text-gray-400 tracking-widest pl-1">Fotografía / Evidencia (Opcional)</label>
+                        <input type="file" id="evidencia" name="evidencia" accept="image/*" class="bg-black border border-neutral-800 p-2.5 text-neutral-400 text-xs w-full focus:border-red-800 outline-none transition rounded-sm file:mr-3 file:py-1 file:px-3 file:border-0 file:text-xs file:bg-neutral-800 file:text-white hover:file:bg-red-900 file:rounded file:cursor-pointer" />
+                    </section>
+                </section>
+
+                <section class="space-y-1">
+                    <label for="mensaje" class="text-[10px] uppercase text-gray-400 tracking-widest pl-1">Tu Relato Completo *</label>
+                    <textarea id="mensaje" name="mensaje" rows="5" required placeholder="Cuenta con detalle qué ocurrió, la hora aproximada y quiénes estaban presentes..." class="bg-black border border-neutral-800 p-3 text-white text-sm w-full focus:border-red-800 outline-none transition resize-none placeholder-neutral-700 rounded-sm"></textarea>
+                </section>
+
+                <button id="submit-btn" type="submit" aria-label="Enviar historia" class="w-full bg-gradient-to-r from-red-950 to-red-800 hover:from-red-900 hover:to-red-700 text-white py-4 text-xs font-bold tracking-widest uppercase transition shadow-[0_5px_20px_rgba(153,27,27,0.25)] mt-4 cursor-pointer rounded-sm">
+                    Enviar Confesión al Archivo
                 </button>
 
-                <p id="form-status" class="text-center text-xs text-red-500 mt-2"></p>
+                <p id="form-status" class="text-center text-xs text-red-400 mt-2"></p>
             </form>
-
-            <!-- SCRIPT -->
-            <script define:vars={{ successUrl: `${base}/exito` }}>
-                const form = document.getElementById("contact-form") as HTMLFormElement | null;
-                const button = document.getElementById("submit-btn") as HTMLButtonElement | null;
-                const status = document.getElementById("form-status");
-
-                async function handleSubmit(event: SubmitEvent) {
-                    event.preventDefault();
-                    if (button) { button.disabled = true; button.innerText = "Enviando..."; }
-                    if (!form) return;
-                    const data = new FormData(form);
-                    try {
-                        const response = await fetch(form.action, { method: form.method, body: data, headers: { 'Accept': 'application/json' } });
-                        if (response.ok) { window.location.href = successUrl; }
-                        else { if(status) status.innerHTML = "Error."; if(button) { button.disabled = false; button.innerText = "Enviar"; } }
-                    } catch (error) { if(status) status.innerHTML = "Error conexión."; if(button) { button.disabled = false; button.innerText = "Enviar"; } }
-                }
-                if (form) form.addEventListener("submit", handleSubmit);
-            </script>
         </section>
     </section>
 
-    <footer class="py-12 text-center bg-black border-t border-neutral-900">
-        <p class="text-neutral-700 text-[10px] uppercase tracking-widest mb-4">© 2025 Mal Espíritu</p>
-    </footer>
+    <Footer />
 
 </Layout>
 
-<style>
-    @keyframes fog {
-        0% { background-position: 0 0; }
-        100% { background-position: 200% 0; }
-    }
-    .animate-fog {
-        animation: fog 120s linear infinite;
-    }
-</style>
+<script>
+    document.addEventListener('astro:page-load', () => {
+        const form = document.getElementById('contact-form') as HTMLFormElement | null;
+        const button = document.getElementById('submit-btn') as HTMLButtonElement | null;
+        const status = document.getElementById('form-status');
+
+        if (!form || form.dataset.bound) return;
+        form.dataset.bound = '1';
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Archivando confesión...';
+            }
+            if (status) status.textContent = '';
+
+            try {
+                const data = new FormData(form);
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: data,
+                });
+                const resJson = await response.json();
+                if (response.ok && resJson.ok) {
+                    window.location.href = '/exito';
+                } else {
+                    if (status) status.textContent = resJson.error || 'No se pudo enviar el relato.';
+                    if (button) {
+                        button.disabled = false;
+                        button.textContent = 'Enviar Confesión al Archivo';
+                    }
+                }
+            } catch {
+                if (status) status.textContent = 'Error de conexión. Intenta nuevamente.';
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = 'Enviar Confesión al Archivo';
+                }
+            }
+        });
+    });
+</script>

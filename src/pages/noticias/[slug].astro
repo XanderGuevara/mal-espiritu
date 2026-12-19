@@ -1,0 +1,248 @@
+---
+// src/pages/noticias/[slug].astro
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/Navbar.astro';
+import Footer from '../../components/Footer.astro';
+import { getPublishedNoticias } from '../../lib/cms';
+import { estimateReadingTime, formatDateEs, parseVideoSource, renderRichText } from '../../lib/utils';
+
+const { slug } = Astro.params;
+const allNoticias = await getPublishedNoticias();
+const noticia = allNoticias.find((n) => n.slug === slug);
+
+if (!noticia) {
+    return Astro.redirect('/404');
+}
+
+const htmlContent = renderRichText(noticia.content);
+const readMin = estimateReadingTime(noticia.content);
+const video = parseVideoSource(noticia.videoUrl);
+const otrasNoticias = allNoticias.filter((n) => n.slug !== noticia.slug).slice(0, 3);
+const currentUrl = Astro.url.href;
+---
+
+<Layout
+    title={noticia.title}
+    description={noticia.summary}
+    image={noticia.image}
+    type="article"
+    publishedTime={noticia.publishedAt}
+>
+    <Navbar />
+
+    <!-- ENCABEZADO EDITORIAL -->
+    <header class="relative min-h-[72vh] w-full overflow-hidden flex items-end">
+        <img
+            src={noticia.image}
+            alt={noticia.title}
+            class="absolute inset-0 w-full h-full object-cover opacity-50 story-cover"
+            loading="eager"
+            data-parallax="-0.025"
+        />
+        <section class="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/70 to-black/60"></section>
+
+        <section class="relative z-10 max-w-4xl mx-auto w-full px-6 pt-36 pb-16">
+            <section class="flex flex-wrap items-center gap-3 mb-5">
+                {noticia.isBreaking && (
+                    <span class="px-3 py-1 bg-red-700 text-white text-[10px] font-bold uppercase tracking-widest">
+                        Última Hora
+                    </span>
+                )}
+                <span class="px-3 py-1 border border-red-900/60 bg-red-950/30 text-red-400 text-[10px] font-bold uppercase tracking-widest">
+                    {noticia.category}
+                </span>
+                <span class="text-xs text-neutral-400 uppercase tracking-wider">
+                    {noticia.location}
+                </span>
+            </section>
+
+            <h1 class="text-3xl sm:text-5xl md:text-6xl text-white font-serif leading-tight mb-6 drop-shadow-2xl">
+                {noticia.title}
+            </h1>
+
+            <p class="text-lg md:text-xl text-neutral-300 font-light leading-relaxed mb-6 max-w-3xl">
+                {noticia.summary}
+            </p>
+
+            <section class="flex flex-wrap items-center gap-4 text-xs text-neutral-400 uppercase tracking-widest border-t border-white/10 pt-5">
+                <span>Por <strong class="text-white">{noticia.author}</strong></span>
+                <span>·</span>
+                <span>{formatDateEs(noticia.publishedAt)}</span>
+                <span>·</span>
+                <span>{readMin} min de lectura</span>
+                {noticia.source && (
+                    <>
+                        <span>·</span>
+                        <span>Fuente: <span class="text-neutral-200">{noticia.source}</span></span>
+                    </>
+                )}
+            </section>
+        </section>
+    </header>
+
+    <!-- CUERPO DEL REPORTAJE -->
+    <main class="bg-[#050505] pb-24 relative z-20">
+        <article class="max-w-3xl mx-auto px-6 pt-8">
+            <section
+                class="contenido-historia text-gray-300 leading-relaxed text-lg md:text-xl font-light"
+                set:html={htmlContent}
+            />
+
+            <!-- VIDEO EMBEBIDO OPCIONAL -->
+            {video && (
+                <section class="mt-14">
+                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-4">Registro Audiovisual</h2>
+                    <div class="aspect-video w-full rounded overflow-hidden border border-neutral-800 bg-black">
+                        {video.kind === 'youtube' ? (
+                            <iframe
+                                src={video.src}
+                                title={`Video de ${noticia.title}`}
+                                class="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen
+                            />
+                        ) : (
+                            <video src={video.src} controls class="w-full h-full" />
+                        )}
+                    </div>
+                </section>
+            )}
+
+            <!-- GALERÍA CON LIGHTBOX -->
+            {noticia.gallery && noticia.gallery.length > 0 && (
+                <section class="mt-16 pt-10 border-t border-neutral-900">
+                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-6">
+                        Evidencia Fotográfica (Haz clic para ampliar)
+                    </h2>
+                    <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        {noticia.gallery.map((img) => (
+                            <figure
+                                data-lightbox-src={img.url}
+                                data-lightbox-caption={img.caption || noticia.title}
+                                class="group cursor-zoom-in bg-neutral-950 border border-neutral-900 hover:border-red-800/60 overflow-hidden rounded transition"
+                            >
+                                <div class="h-56 overflow-hidden">
+                                    <img
+                                        src={img.url}
+                                        alt={img.caption || noticia.title}
+                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                                        loading="lazy"
+                                    />
+                                </div>
+                                {img.caption && (
+                                    <figcaption class="p-3 text-xs text-neutral-400 font-light">
+                                        {img.caption}
+                                    </figcaption>
+                                )}
+                            </figure>
+                        ))}
+                    </section>
+                </section>
+            )}
+
+            <!-- COMPARTIR -->
+            <section class="mt-16 pt-10 border-t border-red-900/20 text-center">
+                <p class="text-[10px] text-gray-500 uppercase tracking-[0.3em] mb-6 font-bold">
+                    Compartir Boletín
+                </p>
+                <section class="flex justify-center gap-5">
+                    <a
+                        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${noticia.title} - ${currentUrl}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Compartir en WhatsApp"
+                        class="px-4 py-2 rounded border border-neutral-800 hover:border-emerald-600 text-xs uppercase tracking-wider text-neutral-300 hover:text-emerald-400 transition"
+                    >
+                        WhatsApp
+                    </a>
+                    <a
+                        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(noticia.title)}&url=${encodeURIComponent(currentUrl)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Compartir en X"
+                        class="px-4 py-2 rounded border border-neutral-800 hover:border-white text-xs uppercase tracking-wider text-neutral-300 hover:text-white transition"
+                    >
+                        X / Twitter
+                    </a>
+                    <button
+                        type="button"
+                        id="copy-news-btn"
+                        data-url={currentUrl}
+                        class="px-4 py-2 rounded border border-red-900/40 hover:border-red-600 text-xs uppercase tracking-wider text-red-400 hover:text-white transition cursor-pointer"
+                    >
+                        Copiar Enlace
+                    </button>
+                </section>
+            </section>
+        </article>
+
+        <!-- OTRAS NOTICIAS -->
+        {otrasNoticias.length > 0 && (
+            <section class="max-w-6xl mx-auto px-6 mt-24 pt-14 border-t border-neutral-900">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-2xl font-serif text-white">Más Noticias del Archivo</h2>
+                    <a href="/noticias" class="text-xs uppercase tracking-widest text-neutral-400 hover:text-red-500 transition">
+                        Ver todas →
+                    </a>
+                </div>
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {otrasNoticias.map((n) => (
+                        <a href={`/noticias/${n.slug}`} class="group bg-neutral-950 border border-neutral-900 hover:border-red-900/50 transition flex flex-col">
+                            <div class="h-44 overflow-hidden">
+                                <img src={n.image} alt={n.title} class="w-full h-full object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy" />
+                            </div>
+                            <div class="p-5">
+                                <span class="text-[10px] uppercase tracking-widest text-red-500 font-bold">{n.category}</span>
+                                <h3 class="text-lg font-serif text-white mt-1 group-hover:text-red-500 transition leading-snug">{n.title}</h3>
+                            </div>
+                        </a>
+                    ))}
+                </section>
+            </section>
+        )}
+    </main>
+
+    <Footer />
+</Layout>
+
+<script>
+    document.addEventListener('astro:page-load', () => {
+        const btn = document.getElementById('copy-news-btn');
+        btn?.addEventListener('click', () => {
+            const url = btn.getAttribute('data-url') || window.location.href;
+            navigator.clipboard.writeText(url);
+            btn.textContent = '¡Enlace Copiado!';
+            setTimeout(() => {
+                btn.textContent = 'Copiar Enlace';
+            }, 2200);
+        });
+    });
+</script>
+
+<style is:global>
+    .contenido-historia p { margin-bottom: 1.75em; }
+    .contenido-historia h2, .contenido-historia h3 {
+        font-family: 'Playfair Display', serif;
+        color: #ffffff;
+        font-size: 1.75rem;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+    }
+    .contenido-historia blockquote {
+        border-left: 3px solid #991b1b;
+        padding-left: 1.25rem;
+        margin: 2rem 0;
+        color: #e5e5e5;
+        font-style: italic;
+        background: rgba(127, 29, 29, 0.08);
+        padding-block: 0.75rem;
+    }
+    .contenido-historia img {
+        border-radius: 0.375rem;
+        border: 1px solid #262626;
+        margin: 2rem auto;
+        max-height: 520px;
+    }
+    .contenido-historia strong { color: white; font-weight: 700; }
+    .contenido-historia em { color: #fca5a5; }
+</style>

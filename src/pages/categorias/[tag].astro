@@ -2,47 +2,29 @@
 // Archivo: src/pages/categorias/[tag].astro
 import Layout from '../../layouts/Layout.astro';
 import Navbar from '../../components/Navbar.astro';
-import { getCollection } from 'astro:content';
+import Footer from '../../components/Footer.astro';
+import { getPublishedHistorias } from '../../lib/cms';
+import { estimateReadingTime } from '../../lib/utils';
 
-export async function getStaticPaths() {
-  const allHistorias = await getCollection('historias');
-
-  // 1. Obtenemos todos los tags únicos
-  const uniqueTags = [...new Set(allHistorias.map((post) => post.data.tags).flat())].filter(Boolean);
-
-  return uniqueTags.map((tag) => {
-    // 2. Filtramos las historias. AQUÍ ESTABA EL ERROR
-    // Agregamos "as string" para calmar a TypeScript
-    const filteredPosts = allHistorias.filter((post) =>
-      post.data.tags && post.data.tags.includes(tag as string)
-    );
-
-    return {
-      params: { tag },
-      props: { posts: filteredPosts },
-    };
-  });
-}
-
-const { tag } = Astro.params;
-const { posts } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : path;
+const rawTag = Astro.params.tag ? decodeURIComponent(Astro.params.tag) : '';
+const allHistorias = await getPublishedHistorias();
+const posts = allHistorias.filter((post) =>
+    (post.tags || []).some((t) => t.toLowerCase() === rawTag.toLowerCase())
+);
 ---
 
-<Layout title={`Categoría: ${tag}`}>
+<Layout title={`Categoría: ${rawTag}`} description={`Expedientes clasificados bajo la etiqueta ${rawTag} en Mal Espíritu.`}>
     <Navbar />
 
-    <main class="bg-black min-h-screen pt-40 pb-20 px-6">
+    <main class="bg-black min-h-screen pt-40 pb-24 px-6">
         <section class="max-w-6xl mx-auto">
 
-            <!-- ENCABEZADO -->
             <section class="text-center mb-20 animate-fade-in-up">
                 <span class="text-gray-500 text-xs font-bold tracking-[0.3em] uppercase block mb-4">
                     Archivo Clasificado
                 </span>
                 <h1 class="text-5xl md:text-7xl text-white font-serif capitalize">
-                    {tag}
+                    {rawTag}
                 </h1>
                 <section class="h-px w-24 bg-red-900 mx-auto mt-8"></section>
                 <p class="text-gray-400 mt-6 text-sm uppercase tracking-widest">
@@ -50,31 +32,31 @@ const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : pa
                 </p>
             </section>
 
-            <!-- GRID DE HISTORIAS -->
             <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {posts.map((historia) => (
-                    <a href={`${base}/historias/${historia.id.split('.')[0]}`} class="group block">
+                    <a href={`/historias/${historia.slug}`} class="group block">
                         <article class="cursor-pointer h-full flex flex-col bg-neutral-900/20 border border-neutral-900 hover:border-neutral-700 transition duration-500 hover:bg-neutral-900/40">
-
                             <section class="overflow-hidden h-64 mb-5 relative">
                                 <img
-                                    src={publicUrl(historia.data.image)}
-                                    alt={historia.data.title}
-                                    class="w-full h-full object-cover transition duration-700 group-hover:scale-110 opacity-60 group-hover:opacity-100"
+                                    src={historia.image}
+                                    alt={historia.title}
+                                    class="w-full h-full object-cover transition duration-700 group-hover:scale-110 opacity-65 group-hover:opacity-100"
+                                    loading="lazy"
                                 />
                             </section>
 
                             <section class="flex-1 flex flex-col p-5 pt-0">
-                                <span class="text-red-700 text-[10px] font-bold tracking-widest uppercase mb-2">
-                                    {historia.data.location}
-                                </span>
+                                <section class="flex items-center justify-between text-[10px] uppercase tracking-widest mb-2">
+                                    <span class="text-red-700 font-bold">{historia.location}</span>
+                                    <span class="text-neutral-500">{estimateReadingTime(historia.content)} min</span>
+                                </section>
                                 <h3 class="text-2xl mb-3 text-white font-serif group-hover:text-red-600 transition leading-tight">
-                                    {historia.data.title}
+                                    {historia.title}
                                 </h3>
-                                <p class="text-neutral-500 text-sm leading-relaxed line-clamp-3 mb-6">
-                                    {historia.data.extract}
+                                <p class="text-neutral-400 text-sm leading-relaxed line-clamp-3 mb-6 font-light">
+                                    {historia.extract}
                                 </p>
-                                <span class="mt-auto text-xs text-gray-700 uppercase tracking-widest group-hover:text-white transition flex items-center gap-2">
+                                <span class="mt-auto text-xs text-gray-500 uppercase tracking-widest group-hover:text-white transition flex items-center gap-2">
                                     Leer Expediente <span class="text-red-900 group-hover:translate-x-1 transition-transform">→</span>
                                 </span>
                             </section>
@@ -84,10 +66,12 @@ const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : pa
             </section>
 
             <section class="mt-20 text-center">
-                <a href={`${base}/relatos`} class="text-gray-500 hover:text-white text-xs uppercase tracking-widest border-b border-transparent hover:border-white transition pb-1">
+                <a href="/relatos" class="text-gray-400 hover:text-white text-xs uppercase tracking-widest border-b border-transparent hover:border-white transition pb-1">
                     ← Ver todas las categorías
                 </a>
             </section>
         </section>
     </main>
+
+    <Footer />
 </Layout>

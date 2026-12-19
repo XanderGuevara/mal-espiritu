@@ -47,89 +47,319 @@ body::after {
 }
 
 .hero-stage {
+    --hero-rx: 0deg;
+    --hero-ry: 0deg;
+    --hero-px: 0;
+    --hero-py: 0;
+    --hero-scroll: 0;
     isolation: isolate;
+    perspective: 1200px;
+    perspective-origin: 50% 48%;
 }
 
-.hero-atmosphere {
-    background: #050505;
+.hero-rig {
+    position: absolute;
+    top: -18%;
+    left: -18%;
+    width: 136%;
+    height: 136%;
+    background: transparent;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--hero-rx)) rotateY(var(--hero-ry));
+    will-change: transform;
+}
+
+.hero-layer {
+    transform:
+        translate3d(
+            calc(var(--hero-px) * var(--shift-x, 0px)),
+            calc(var(--hero-py) * var(--shift-y, 0px) + var(--hero-scroll) * var(--scroll-y, 0px)),
+            var(--z, 0px)
+        )
+        scale(var(--scale, 1));
+    will-change: transform;
+}
+
+.hero-bg-plane {
+    --z: -140px;
+    --scale: 1.24;
+    --shift-x: -34px;
+    --shift-y: -22px;
+    --scroll-y: 135px;
 }
 
 .hero-image {
-    opacity: 0.48;
-    filter: contrast(1.12) saturate(0.72);
-    transform: scale(1.08);
+    opacity: 0.78;
+    filter: contrast(1.14) saturate(0.86) brightness(1.08);
+}
+
+.hero-lantern-plane {
+    --z: -95px;
+    --scale: 1.2;
+    --shift-x: -22px;
+    --shift-y: -14px;
+    --scroll-y: 95px;
+}
+
+.hero-lantern-glow {
+    position: absolute;
+    left: 16%;
+    bottom: 14%;
+    width: 18rem;
+    height: 18rem;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.36) 0%, rgba(180, 83, 9, 0.14) 38%, transparent 72%);
+    animation: lantern-flicker 4.5s ease-in-out infinite alternate;
+}
+
+.hero-crimson-aura {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: min(64vw, 52rem);
+    height: 28rem;
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    background: radial-gradient(ellipse at center, rgba(153, 27, 27, 0.2) 0%, rgba(127, 29, 29, 0.07) 45%, transparent 74%);
+}
+
+@keyframes lantern-flicker {
+    0% { opacity: 0.62; transform: scale(0.94); }
+    35% { opacity: 0.92; transform: scale(1.04); }
+    68% { opacity: 0.72; transform: scale(0.98); }
+    100% { opacity: 1; transform: scale(1.08); }
+}
+
+.hero-veil-plane {
+    --z: -35px;
+    --scale: 1.18;
+    --shift-x: -6px;
+    --shift-y: -4px;
+    --scroll-y: 30px;
 }
 
 .hero-veil {
     background:
-        linear-gradient(180deg, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.12) 42%, rgba(5, 5, 5, 0.96) 100%),
-        radial-gradient(circle at 50% 42%, transparent 0%, rgba(0, 0, 0, 0.35) 58%, rgba(0, 0, 0, 0.88) 100%);
+        linear-gradient(180deg, rgba(0, 0, 0, 0.64) 0%, rgba(0, 0, 0, 0.08) 38%, rgba(0, 0, 0, 0.18) 72%, rgba(5, 5, 5, 0.8) 100%),
+        radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.28) 60%, rgba(0, 0, 0, 0.74) 100%);
 }
 
-.hero-fog {
-    opacity: 0.48;
-    filter: blur(2px) contrast(1.18) brightness(0.82);
-    background-repeat: repeat-x;
-    background-size: 110% 100%;
-    animation-duration: 42s;
-}
-
-.hero-fog::before,
-.hero-fog::after {
-    content: "";
+/* Planos volumétricos de niebla sin costuras */
+.hero-fog-plane {
     position: absolute;
-    inset: 12% -18%;
+    top: -10%;
+    left: -18%;
+    width: 136%;
+    height: 120%;
     pointer-events: none;
-    background:
-        radial-gradient(ellipse at 18% 55%, rgba(210, 210, 210, 0.42) 0 8%, transparent 24%),
-        radial-gradient(ellipse at 52% 42%, rgba(155, 155, 155, 0.34) 0 10%, transparent 27%),
-        radial-gradient(ellipse at 82% 58%, rgba(205, 205, 205, 0.38) 0 9%, transparent 25%);
-    filter: blur(22px);
-    mix-blend-mode: screen;
 }
 
-.hero-fog::before {
-    opacity: 0.75;
-    animation: fog-drift 34s ease-in-out infinite alternate;
+.hero-fog-plane--back {
+    --z: -65px;
+    --scale: 1.18;
+    --shift-x: -18px;
+    --shift-y: -11px;
+    --scroll-y: 65px;
+    opacity: 0.34;
+    -webkit-mask-image: linear-gradient(180deg, transparent 6%, rgba(0, 0, 0, 0.85) 36%, rgba(0, 0, 0, 0.55) 68%, transparent 92%);
+    mask-image: linear-gradient(180deg, transparent 6%, rgba(0, 0, 0, 0.85) 36%, rgba(0, 0, 0, 0.55) 68%, transparent 92%);
 }
 
-.hero-fog::after {
-    inset: 28% -24% 0;
-    opacity: 0.48;
-    transform: scaleX(1.22);
-    animation: fog-drift-reverse 48s ease-in-out infinite alternate;
+.hero-fog-plane--mid {
+    --z: -5px;
+    --scale: 1.12;
+    --shift-x: 18px;
+    --shift-y: 11px;
+    --scroll-y: -35px;
+    opacity: 0.42;
+    -webkit-mask-image: linear-gradient(180deg, transparent 16%, rgba(0, 0, 0, 0.92) 46%, rgba(0, 0, 0, 0.58) 76%, transparent 96%);
+    mask-image: linear-gradient(180deg, transparent 16%, rgba(0, 0, 0, 0.92) 46%, rgba(0, 0, 0, 0.58) 76%, transparent 96%);
 }
 
-@keyframes fog-drift {
+.hero-fog-plane--front {
+    --z: 95px;
+    --scale: 1.12;
+    --shift-x: 50px;
+    --shift-y: 26px;
+    --scroll-y: -110px;
+    top: 28%;
+    height: 86%;
+    opacity: 0.46;
+    -webkit-mask-image: linear-gradient(180deg, transparent 4%, rgba(0, 0, 0, 0.9) 42%, rgba(0, 0, 0, 0.65) 78%, transparent 98%);
+    mask-image: linear-gradient(180deg, transparent 4%, rgba(0, 0, 0, 0.9) 42%, rgba(0, 0, 0, 0.65) 78%, transparent 98%);
+}
+
+.hero-fog-track {
+    display: flex;
+    width: 400%;
+    height: 100%;
+    filter: blur(3px) brightness(1.48) contrast(1.16);
+    will-change: transform;
+}
+
+.hero-fog-tile {
+    flex: 0 0 25.05%;
+    margin-right: -0.05%;
+    height: 100%;
+    background-image: var(--fog-image);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    backface-visibility: hidden;
+}
+
+.hero-fog-tile--flip {
+    transform: scaleX(-1);
+}
+
+.hero-fog-track--back {
+    animation: hero-fog-flow-right 34s linear infinite;
+}
+
+.hero-fog-track--mid {
+    animation: hero-fog-flow-left 23s linear infinite;
+}
+
+.hero-fog-track--front {
+    animation: hero-fog-flow-front 16s linear infinite;
+}
+
+@keyframes hero-fog-flow-right {
     0% {
-        transform: translate3d(-8%, 3%, 0) scale(1);
+        transform: translate3d(-50%, 0%, 0) scaleY(1.02);
+    }
+    50% {
+        transform: translate3d(-25%, -2.2%, 0) scaleY(1.08);
     }
     100% {
-        transform: translate3d(12%, -4%, 0) scale(1.12);
+        transform: translate3d(0%, 0%, 0) scaleY(1.02);
     }
 }
 
-@keyframes fog-drift-reverse {
+@keyframes hero-fog-flow-left {
     0% {
-        transform: translate3d(10%, -2%, 0) scaleX(1.22);
+        transform: translate3d(0%, 1.5%, 0) scaleY(1.05);
+    }
+    50% {
+        transform: translate3d(-25%, -2.5%, 0) scaleY(1.12);
     }
     100% {
-        transform: translate3d(-14%, 4%, 0) scaleX(1.08);
+        transform: translate3d(-50%, 1.5%, 0) scaleY(1.05);
+    }
+}
+
+@keyframes hero-fog-flow-front {
+    0% {
+        transform: translate3d(-50%, 2%, 0) scaleY(1.08);
+    }
+    50% {
+        transform: translate3d(-25%, -3%, 0) scaleY(1.16);
+    }
+    100% {
+        transform: translate3d(0%, 2%, 0) scaleY(1.08);
+    }
+}
+
+/* Partículas espectrales en 3D */
+.hero-embers-plane {
+    --z: 45px;
+    --scale: 1.04;
+    --shift-x: 32px;
+    --shift-y: 20px;
+    --scroll-y: -75px;
+}
+
+.hero-ember {
+    position: absolute;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(255, 235, 230, 0.78) 0%, rgba(220, 38, 38, 0.35) 55%, transparent 100%);
+    animation: ember-float 11s ease-in-out infinite;
+}
+
+.hero-ember--1 { width: 5px; height: 5px; left: 18%; top: 68%; animation-duration: 10s; animation-delay: -1s; }
+.hero-ember--2 { width: 4px; height: 4px; left: 33%; top: 76%; animation-duration: 13s; animation-delay: -4s; }
+.hero-ember--3 { width: 6px; height: 6px; left: 52%; top: 62%; animation-duration: 9.5s; animation-delay: -2.5s; }
+.hero-ember--4 { width: 4px; height: 4px; left: 68%; top: 74%; animation-duration: 12s; animation-delay: -6s; }
+.hero-ember--5 { width: 5px; height: 5px; left: 81%; top: 58%; animation-duration: 11s; animation-delay: -3.5s; }
+.hero-ember--6 { width: 3px; height: 3px; left: 44%; top: 44%; animation-duration: 14s; animation-delay: -8s; }
+
+@keyframes ember-float {
+    0%, 100% {
+        opacity: 0.15;
+        transform: translate3d(0, 0, 0) scale(0.85);
+    }
+    50% {
+        opacity: 0.75;
+        transform: translate3d(18px, -42px, 0) scale(1.25);
     }
 }
 
 .hero-grain {
-    opacity: 0.16;
+    opacity: 0.15;
     background-image:
         repeating-radial-gradient(circle at 17% 32%, rgba(255, 255, 255, 0.12) 0 1px, transparent 1px 4px);
     background-size: 7px 7px;
     mix-blend-mode: soft-light;
 }
 
+/* Contenido Hero con planos de profundidad 3D */
 .hero-content {
     width: 100%;
     padding-top: 5rem;
     padding-bottom: 2.5rem;
+}
+
+.hero-content-3d {
+    transform-style: preserve-3d;
+    transform:
+        rotateX(calc(var(--hero-rx) * 0.75))
+        rotateY(calc(var(--hero-ry) * 0.75));
+    will-change: transform;
+}
+
+.hero-depth-item {
+    transform:
+        translate3d(
+            calc(var(--hero-px) * var(--item-x, 0px)),
+            calc(var(--hero-py) * var(--item-y, 0px) + var(--hero-scroll) * var(--item-scroll, 0px)),
+            var(--item-z, 0px)
+        );
+    will-change: transform;
+}
+
+.hero-depth-kicker {
+    --item-z: 48px;
+    --item-x: 11px;
+    --item-y: 7px;
+    --item-scroll: -24px;
+}
+
+.hero-depth-title {
+    --item-z: 92px;
+    --item-x: 22px;
+    --item-y: 14px;
+    --item-scroll: -48px;
+}
+
+.hero-depth-lede {
+    --item-z: 56px;
+    --item-x: 14px;
+    --item-y: 9px;
+    --item-scroll: -32px;
+}
+
+.hero-depth-cta {
+    --item-z: 72px;
+    --item-x: 18px;
+    --item-y: 11px;
+    --item-scroll: -40px;
+}
+
+.hero-title-accent {
+    filter: drop-shadow(0 0 35px rgba(220, 38, 38, 0.65));
+}
+
+.hero-bottom-fade {
+    background: linear-gradient(to top, #000000 0%, rgba(0, 0, 0, 0.68) 48%, transparent 100%);
 }
 
 .hero-kicker {
@@ -146,7 +376,10 @@ body::after {
     line-height: 0.86;
     letter-spacing: -0.055em;
     text-wrap: balance;
-    text-shadow: 0 12px 55px rgba(0, 0, 0, 0.95);
+    text-shadow:
+        calc(var(--hero-px, 0) * -14px)
+        calc(var(--hero-py, 0) * -10px + 14px)
+        48px rgba(0, 0, 0, 0.96);
 }
 
 .hero-lede {
@@ -174,20 +407,21 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    [data-parallax] {
-        transform: none;
+    [data-parallax],
+    .hero-rig,
+    .hero-layer,
+    .hero-content-3d,
+    .hero-depth-item {
+        transform: none !important;
     }
 
-    .animate-fog,
+    .hero-fog-track,
+    .hero-lantern-glow,
+    .hero-ember,
     .animate-pulse,
     .animate-fade-in,
     .animate-fade-in-up {
         animation: none !important;
-    }
-
-    .hero-fog::before,
-    .hero-fog::after {
-        animation: none;
     }
 }
 
@@ -210,14 +444,6 @@ h1, h2, h3, h4, h5, h6 {
 ::-webkit-scrollbar-thumb:hover {
     background: #555;
 }
-
-@keyframes fog {
-        0% { background-position: 0 0; }
-        100% { background-position: 100% 0; }
-    }
-    .animate-fog {
-        animation: fog 60s linear infinite;
-    }
 
 @media (max-width: 767px) {
     .hero-content {
@@ -246,19 +472,19 @@ h1, h2, h3, h4, h5, h6 {
     .hero-image {
         min-height: 100%;
         object-position: 56% center;
-        opacity: 0.38;
+        opacity: 0.44;
     }
 
-    .hero-fog {
-        opacity: 0.28;
+    .hero-fog-plane--back {
+        opacity: 0.36;
     }
 
-    .hero-fog::before {
-        opacity: 0.58;
+    .hero-fog-plane--mid {
+        opacity: 0.44;
     }
 
-    .hero-fog::after {
-        opacity: 0.28;
+    .hero-fog-plane--front {
+        opacity: 0.5;
     }
 
     #cursor-light {

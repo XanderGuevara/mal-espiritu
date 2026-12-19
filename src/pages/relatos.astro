@@ -2,25 +2,29 @@
 // Archivo: src/pages/relatos.astro
 import Layout from '../layouts/Layout.astro';
 import Navbar from '../components/Navbar.astro';
-import { getCollection } from 'astro:content';
+import Footer from '../components/Footer.astro';
+import { getPublishedHistorias } from '../lib/cms';
+import { estimateReadingTime } from '../lib/utils';
 
-const allHistorias = await getCollection('historias');
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : path;
+const allHistorias = await getPublishedHistorias();
+const allTags = [...new Set(allHistorias.flatMap((h) => h.tags || []))].sort();
 ---
 
-<Layout title="Archivo de Relatos">
+<Layout
+    title="Archivo de Expedientes"
+    description="Explora la biblioteca completa de expedientes paranormales clasificados por país, categoría y nivel de peligro."
+>
     <Navbar />
 
-    <main class="bg-black min-h-screen pt-40 pb-20 px-6">
+    <main class="bg-black min-h-screen pt-36 pb-24 px-6">
         <section class="max-w-6xl mx-auto">
 
-            <!-- ENCABEZADO + BUSCADOR -->
+            <!-- ENCABEZADO + BUSCADOR + FILTROS -->
             <section class="text-center mb-16 animate-fade-in-up">
                 <span class="text-red-600 tracking-[0.3em] text-xs font-bold uppercase">Biblioteca Paranormal</span>
                 <h1 class="text-4xl md:text-6xl text-white font-serif mt-4 mb-8">Todos los Expedientes</h1>
 
-                <!-- BARRA DE BÚSQUEDA (NUEVO) -->
+                <!-- BARRA DE BÚSQUEDA -->
                 <section class="max-w-md mx-auto relative group">
                     <section class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500 group-focus-within:text-red-500 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -30,55 +34,76 @@ const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : pa
                     <input
                         type="text"
                         id="search-input"
-                        placeholder="Buscar por país, título o tema..."
+                        placeholder="Buscar por país, título o categoría..."
                         class="w-full bg-neutral-900/50 border border-neutral-800 text-white pl-12 pr-4 py-3 rounded-full focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 transition placeholder-neutral-600"
-                    >
+                    />
                 </section>
 
-                <section class="h-px w-24 bg-neutral-800 mx-auto mt-12"></section>
+                <!-- FILTROS RÁPIDOS DE CATEGORÍA -->
+                {allTags.length > 0 && (
+                    <section class="flex flex-wrap justify-center gap-2 mt-7 max-w-4xl mx-auto" aria-label="Filtrar por categoría">
+                        <button type="button" data-tag-filter="all" class="tag-filter-btn px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-red-800 bg-red-900/40 text-white cursor-pointer transition">
+                            Todos ({allHistorias.length})
+                        </button>
+                        {allTags.map((tag) => (
+                            <button type="button" data-tag-filter={tag.toLowerCase()} class="tag-filter-btn px-3.5 py-1.5 rounded-full text-[11px] uppercase tracking-wider border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white hover:border-neutral-600 cursor-pointer transition">
+                                {tag}
+                            </button>
+                        ))}
+                    </section>
+                )}
+
+                <section class="h-px w-24 bg-neutral-800 mx-auto mt-10"></section>
             </section>
 
             <!-- GRID DE HISTORIAS -->
             <section id="historias-grid" class="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {allHistorias.map((historia) => (
-                    // Añadimos data-attributes para que el buscador sepa qué filtrar
                     <article
-                        class="historia-card cursor-pointer h-full flex flex-col bg-neutral-900/20 border border-neutral-900 hover:border-neutral-700 transition duration-500 hover:bg-neutral-900/40 group"
-                        data-title={historia.data.title.toLowerCase()}
-                        data-location={historia.data.location.toLowerCase()}
-                        data-tags={historia.data.tags ? historia.data.tags.join(" ").toLowerCase() : ""}
+                        class="historia-card h-full flex flex-col bg-neutral-900/20 border border-neutral-900 hover:border-neutral-700 transition duration-500 hover:bg-neutral-900/40 group"
+                        data-title={historia.title.toLowerCase()}
+                        data-location={historia.location.toLowerCase()}
+                        data-tags={(historia.tags || []).map((t) => t.toLowerCase()).join('|')}
                     >
-
-                        <!-- ENLACE IMAGEN -->
-                        <a href={`${base}/historias/${historia.id.split('.')[0]}`} class="overflow-hidden h-56 relative block">
+                        <a href={`/historias/${historia.slug}`} class="overflow-hidden h-56 relative block">
                             <img
-                                src={publicUrl(historia.data.image)}
-                                alt={historia.data.title}
+                                src={historia.image}
+                                alt={historia.title}
                                 class="w-full h-full object-cover transition duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
+                                loading="lazy"
                             />
+                            <section class="absolute top-2.5 left-2.5 flex gap-1.5">
+                                {historia.isNew && (
+                                    <span class="bg-red-900 text-white text-[10px] px-2 py-0.5 uppercase font-bold">Nuevo</span>
+                                )}
+                                {historia.isPopular && (
+                                    <span class="bg-black/80 backdrop-blur border border-white/10 text-white text-[10px] px-2 py-0.5 uppercase font-bold">Popular</span>
+                                )}
+                            </section>
+                            <span class="absolute bottom-2.5 right-2.5 bg-black/85 border border-white/10 text-[10px] uppercase tracking-wider px-2 py-0.5 text-neutral-300">
+                                Peligro: <strong class="text-red-500">{historia.dangerLevel || 'Alto'}</strong>
+                            </span>
                         </a>
 
                         <section class="p-6 flex-1 flex flex-col">
-
-                            <!-- TAGS -->
                             <section class="flex flex-wrap gap-2 mb-3">
-                                {historia.data.tags && historia.data.tags.map((tag) => (
-                                    <a href={`${base}/categorias/${tag}`} class="text-[9px] border border-neutral-800 text-neutral-500 px-2 py-0.5 rounded-sm uppercase tracking-wider bg-black/50 hover:border-red-900 hover:text-white transition z-20">
+                                {historia.tags && historia.tags.map((tag) => (
+                                    <a href={`/categorias/${encodeURIComponent(tag)}`} class="text-[9px] border border-neutral-800 text-neutral-400 px-2 py-0.5 rounded-sm uppercase tracking-wider bg-black/50 hover:border-red-900 hover:text-white transition z-20">
                                         {tag}
                                     </a>
                                 ))}
                             </section>
 
-                            <!-- TEXTO -->
-                            <a href={`${base}/historias/${historia.id.split('.')[0]}`} class="block">
-                                <span class="text-red-700 text-[10px] font-bold tracking-widest uppercase mb-2 block">
-                                    {historia.data.location}
-                                </span>
-                                <h3 class="text-xl mt-2 mb-3 text-white font-serif group-hover:text-red-600 transition">
-                                    {historia.data.title}
+                            <a href={`/historias/${historia.slug}`} class="block flex-1 flex flex-col">
+                                <section class="flex items-center justify-between text-[10px] uppercase tracking-widest mb-2">
+                                    <span class="text-red-700 font-bold">{historia.location}</span>
+                                    <span class="text-neutral-500">{estimateReadingTime(historia.content)} min lectura</span>
+                                </section>
+                                <h3 class="text-xl mt-1 mb-3 text-white font-serif group-hover:text-red-600 transition">
+                                    {historia.title}
                                 </h3>
-                                <p class="text-neutral-500 text-sm leading-relaxed line-clamp-3">
-                                    {historia.data.extract}
+                                <p class="text-neutral-400 text-sm leading-relaxed line-clamp-3 font-light">
+                                    {historia.extract}
                                 </p>
                             </a>
                         </section>
@@ -93,39 +118,59 @@ const publicUrl = (path: string) => path.startsWith('/') ? `${base}${path}` : pa
 
         </section>
     </main>
+
+    <Footer />
 </Layout>
 
-<!-- SCRIPT DEL BUSCADOR -->
 <script>
-    const searchInput = document.getElementById('search-input');
-    const cards = document.querySelectorAll('.historia-card');
-    const noResults = document.getElementById('no-results');
+    document.addEventListener('astro:page-load', () => {
+        const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+        const cards = document.querySelectorAll<HTMLElement>('.historia-card');
+        const tagBtns = document.querySelectorAll<HTMLButtonElement>('.tag-filter-btn');
+        const noResults = document.getElementById('no-results');
+        if (!cards.length) return;
 
-    searchInput?.addEventListener('input', (e) => {
-        // @ts-ignore
-        const searchTerm = e.target.value.toLowerCase();
-        let visibleCount = 0;
+        let selectedTag = 'all';
 
-        cards.forEach(card => {
-            // Obtenemos los datos guardados en los atributos data-
-            const title = card.getAttribute('data-title') || '';
-            const location = card.getAttribute('data-location') || '';
-            const tags = card.getAttribute('data-tags') || '';
+        function applyFilters() {
+            const searchTerm = (searchInput?.value || '').toLowerCase().trim();
+            let visibleCount = 0;
 
-            // Si coincide con algo, mostramos. Si no, ocultamos.
-            if (title.includes(searchTerm) || location.includes(searchTerm) || tags.includes(searchTerm)) {
-                card.classList.remove('hidden');
-                visibleCount++;
-            } else {
-                card.classList.add('hidden');
-            }
-        });
+            cards.forEach((card) => {
+                const title = card.dataset.title || '';
+                const location = card.dataset.location || '';
+                const tagList = (card.dataset.tags || '').split('|').filter(Boolean);
 
-        // Mostrar mensaje si no hay resultados
-        if (visibleCount === 0) {
-            noResults?.classList.remove('hidden');
-        } else {
-            noResults?.classList.add('hidden');
+                const matchesTag = selectedTag === 'all' || tagList.includes(selectedTag);
+                const matchesQuery =
+                    !searchTerm ||
+                    title.includes(searchTerm) ||
+                    location.includes(searchTerm) ||
+                    tagList.some((t) => t.includes(searchTerm));
+
+                const show = matchesTag && matchesQuery;
+                card.classList.toggle('hidden', !show);
+                if (show) visibleCount++;
+            });
+
+            noResults?.classList.toggle('hidden', visibleCount > 0);
         }
+
+        searchInput?.addEventListener('input', applyFilters);
+        tagBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                selectedTag = btn.dataset.tagFilter || 'all';
+                tagBtns.forEach((b) => {
+                    const active = (b.dataset.tagFilter || 'all') === selectedTag;
+                    b.classList.toggle('border-red-800', active);
+                    b.classList.toggle('bg-red-900/40', active);
+                    b.classList.toggle('text-white', active);
+                    b.classList.toggle('border-neutral-800', !active);
+                    b.classList.toggle('bg-neutral-950', !active);
+                    b.classList.toggle('text-neutral-400', !active);
+                });
+                applyFilters();
+            });
+        });
     });
 </script>

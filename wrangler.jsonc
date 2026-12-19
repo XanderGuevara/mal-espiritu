@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mal-espiritu",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-01-15",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "PUBLIC_SITE_URL": "https://mal-espiritu.alexguevara12715.workers.dev"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CMS_KV",
+      "id": "c8d8bcb67edc40b18a32b06482705ec7",
+      "preview_id": "c8d8bcb67edc40b18a32b06482705ec7"
+    }
+  ]
+}

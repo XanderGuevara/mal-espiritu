@@ -2,31 +2,65 @@
 // Archivo: src/layouts/Layout.astro
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
+import { getSiteSettings } from '../lib/cms';
 
 interface Props {
 	title: string;
+	description?: string;
+	image?: string;
+	type?: 'website' | 'article';
+	publishedTime?: string;
+	noIndex?: boolean;
 }
 
-const { title } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const settings = await getSiteSettings();
+const {
+	title,
+	description = settings.seoDescription,
+	image = '/img/munecas.jpg',
+	type = 'website',
+	publishedTime,
+	noIndex = false,
+} = Astro.props;
+
+const siteOrigin = (Astro.site ? Astro.site.origin : Astro.url.origin).replace(/\/$/, '');
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+const ogImageUrl = image.startsWith('http') ? image : `${siteOrigin}${image.startsWith('/') ? image : `/${image}`}`;
+const fullTitle = `${title} | ${settings.siteName || 'Mal Espíritu'}`;
 ---
 
 <!doctype html>
-<!-- CORRECCIÓN: lang="es" y scroll suave -->
 <html lang="es" class="scroll-smooth">
 	<head>
 		<meta charset="UTF-8" />
-		<meta name="description" content="Archivo global de fenómenos paranormales. Historias reales de terror, fantasmas y misterios sin resolver." />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/png" href={`${base}/img/favicon.png`} />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{fullTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonicalUrl} />
+		{noIndex && <meta name="robots" content="noindex, nofollow" />}
+
+		<link rel="icon" type="image/png" href="/img/favicon.png" />
 		<meta name="generator" content={Astro.generator} />
+
+		<!-- OpenGraph / Facebook / WhatsApp -->
+		<meta property="og:type" content={type} />
+		<meta property="og:site_name" content={settings.siteName || 'Mal Espíritu'} />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:image" content={ogImageUrl} />
+		{publishedTime && <meta property="article:published_time" content={publishedTime} />}
+
+		<!-- Twitter / X Cards -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={fullTitle} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={ogImageUrl} />
 
 		<!-- Fuentes Google -->
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-
-		<title>{title} | Mal Espíritu</title>
+		<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
 		<ClientRouter />
 	</head>
@@ -34,59 +68,250 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 	<body>
 		<slot />
 
+		<!-- VISOR GLOBAL LIGHTBOX PARA GALERÍAS E IMÁGENES DE ARTÍCULOS -->
+		<div
+			id="global-lightbox"
+			class="hidden fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 md:p-10"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Visor de imagen ampliada"
+		>
+			<button
+				type="button"
+				id="lightbox-close"
+				aria-label="Cerrar imagen"
+				class="absolute top-5 right-6 text-neutral-400 hover:text-white text-xs uppercase tracking-[0.25em] border border-neutral-800 hover:border-red-700 px-4 py-2 rounded bg-black/70 cursor-pointer transition"
+			>
+				Cerrar ✕
+			</button>
+			<img
+				id="lightbox-img"
+				src=""
+				alt=""
+				class="max-w-full max-h-[80vh] object-contain rounded border border-neutral-800 shadow-[0_20px_80px_rgba(0,0,0,0.95)]"
+			/>
+			<p id="lightbox-caption" class="mt-4 text-sm text-neutral-300 font-light text-center max-w-2xl"></p>
+		</div>
+
 		<!-- CURSOR FANTASMA -->
 		<aside id="cursor-light" aria-hidden="true" class="fixed top-0 left-0 w-32 h-32 bg-red-600 rounded-full blur-[50px] opacity-60 pointer-events-none z-[9999] transition-transform duration-100 ease-out mix-blend-screen hidden md:block"></aside>
 
 		<script>
-			const cursor = document.getElementById('cursor-light');
-			const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-			const coarsePointer = window.matchMedia('(pointer: coarse)');
-			const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
-			let frame = 0;
-			let pointerX = 0;
-			let pointerY = 0;
+			let cleanupParallax: (() => void) | null = null;
 
-			document.addEventListener('mousemove', (e) => {
-				if (cursor && !coarsePointer.matches) {
-					cursor.style.transform = `translate3d(${e.clientX - 64}px, ${e.clientY - 64}px, 0)`;
+			function initSceneAndLightbox() {
+				if (cleanupParallax) {
+					cleanupParallax();
+					cleanupParallax = null;
 				}
-				pointerX = (e.clientX / window.innerWidth - 0.5) * 12;
-				pointerY = (e.clientY / window.innerHeight - 0.5) * 12;
-				if (!frame) frame = requestAnimationFrame(updateParallax);
-			});
 
-			document.addEventListener('mouseleave', () => {
-				pointerX = 0;
-				pointerY = 0;
-				if (!frame) frame = requestAnimationFrame(updateParallax);
-			});
+				// --- LIGHTBOX GLOBAL ---
+				const lightbox = document.getElementById('global-lightbox');
+				const lbImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+				const lbCap = document.getElementById('lightbox-caption');
+				const lbClose = document.getElementById('lightbox-close');
 
-			const updateParallax = () => {
-				frame = 0;
-				if (prefersReducedMotion.matches || coarsePointer.matches) {
-					for (const item of parallaxItems) {
-						item.style.setProperty('--parallax-offset', '0px');
-						item.style.setProperty('--parallax-x', '0px');
-						item.style.setProperty('--parallax-y', '0px');
+				const openLightbox = (src: string, caption: string) => {
+					if (!lightbox || !lbImg) return;
+					lbImg.src = src;
+					lbImg.alt = caption || 'Evidencia ampliada';
+					if (lbCap) lbCap.textContent = caption || '';
+					lightbox.classList.remove('hidden');
+					document.body.style.overflow = 'hidden';
+				};
+
+				const closeLightbox = () => {
+					if (!lightbox) return;
+					lightbox.classList.add('hidden');
+					document.body.style.overflow = '';
+				};
+
+				document.querySelectorAll<HTMLElement>('[data-lightbox-src]').forEach((el) => {
+					el.addEventListener('click', () => {
+						openLightbox(el.dataset.lightboxSrc || '', el.dataset.lightboxCaption || '');
+					});
+				});
+
+				// También permitir ampliar imágenes insertadas en el cuerpo de noticias/historias
+				document.querySelectorAll<HTMLImageElement>('.contenido-historia img').forEach((img) => {
+					img.classList.add('cursor-zoom-in');
+					img.addEventListener('click', () => {
+						openLightbox(img.src, img.alt || '');
+					});
+				});
+
+				lbClose?.addEventListener('click', closeLightbox);
+				lightbox?.addEventListener('click', (e) => {
+					if (e.target === lightbox) closeLightbox();
+				});
+				const onKeyDown = (e: KeyboardEvent) => {
+					if (e.key === 'Escape') closeLightbox();
+				};
+				window.addEventListener('keydown', onKeyDown);
+
+				// --- PARALLAX & HERO 3D ---
+				const cursor = document.getElementById('cursor-light');
+				const heroStage = document.getElementById('hero-stage');
+				const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+				const coarsePointer = window.matchMedia('(pointer: coarse)');
+				const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
+
+				let sectionFrame = 0;
+				let heroRaf = 0;
+				let pointerX = 0;
+				let pointerY = 0;
+
+				let targetNormX = 0;
+				let targetNormY = 0;
+				let currentNormX = 0;
+				let currentNormY = 0;
+				let targetScroll = 0;
+				let currentScroll = 0;
+				let lastPointerTime = 0;
+
+				const computeHeroScroll = () => {
+					if (!heroStage) return 0;
+					const rect = heroStage.getBoundingClientRect();
+					const height = Math.max(rect.height, 1);
+					return Math.min(Math.max(-rect.top / height, 0), 1.2);
+				};
+
+				targetScroll = computeHeroScroll();
+				currentScroll = targetScroll;
+
+				const updateSectionsParallax = () => {
+					sectionFrame = 0;
+					if (prefersReducedMotion.matches || coarsePointer.matches) {
+						for (const item of parallaxItems) {
+							item.style.setProperty('--parallax-offset', '0px');
+							item.style.setProperty('--parallax-x', '0px');
+							item.style.setProperty('--parallax-y', '0px');
+						}
+						return;
 					}
-					return;
+
+					for (const item of parallaxItems) {
+						const speed = Number(item.dataset.parallax || 0);
+						const rect = item.getBoundingClientRect();
+						const offset = (window.innerHeight / 2 - (rect.top + rect.height / 2)) * speed;
+						item.style.setProperty('--parallax-offset', `${offset.toFixed(2)}px`);
+						item.style.setProperty('--parallax-x', `${(pointerX * speed * 2).toFixed(2)}px`);
+						item.style.setProperty('--parallax-y', `${(pointerY * Math.abs(speed)).toFixed(2)}px`);
+					}
+				};
+
+				const tickHero3D = (now: number) => {
+					if (!heroStage) return;
+
+					if (prefersReducedMotion.matches) {
+						heroStage.style.setProperty('--hero-rx', '0deg');
+						heroStage.style.setProperty('--hero-ry', '0deg');
+						heroStage.style.setProperty('--hero-px', '0');
+						heroStage.style.setProperty('--hero-py', '0');
+						heroStage.style.setProperty('--hero-scroll', '0');
+						return;
+					}
+
+					const idleBlend = Math.min(Math.max((now - lastPointerTime - 1200) / 1800, 0), 1);
+					const swayX = Math.sin(now * 0.00065) * 0.24;
+					const swayY = Math.cos(now * 0.00048) * 0.18;
+
+					const goalX = coarsePointer.matches
+						? swayX
+						: targetNormX * (1 - idleBlend * 0.35) + swayX * idleBlend;
+					const goalY = coarsePointer.matches
+						? swayY
+						: targetNormY * (1 - idleBlend * 0.35) + swayY * idleBlend;
+
+					currentNormX += (goalX - currentNormX) * 0.075;
+					currentNormY += (goalY - currentNormY) * 0.075;
+					currentScroll += (targetScroll - currentScroll) * 0.1;
+
+					const tiltMaxX = coarsePointer.matches ? 3.2 : 6.0;
+					const tiltMaxY = coarsePointer.matches ? 4.5 : 8.0;
+					const rx = (-currentNormY * tiltMaxX).toFixed(3);
+					const ry = (currentNormX * tiltMaxY).toFixed(3);
+
+					heroStage.style.setProperty('--hero-rx', `${rx}deg`);
+					heroStage.style.setProperty('--hero-ry', `${ry}deg`);
+					heroStage.style.setProperty('--hero-px', currentNormX.toFixed(4));
+					heroStage.style.setProperty('--hero-py', currentNormY.toFixed(4));
+					heroStage.style.setProperty('--hero-scroll', currentScroll.toFixed(4));
+
+					heroRaf = requestAnimationFrame(tickHero3D);
+				};
+
+				const onMouseMove = (e: MouseEvent) => {
+					if (cursor && !coarsePointer.matches) {
+						cursor.style.transform = `translate3d(${e.clientX - 64}px, ${e.clientY - 64}px, 0)`;
+					}
+					const nx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+					const ny = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+
+					targetNormX = Math.max(-1, Math.min(1, nx));
+					targetNormY = Math.max(-1, Math.min(1, ny));
+					lastPointerTime = performance.now();
+
+					pointerX = nx * 6;
+					pointerY = ny * 6;
+					if (!sectionFrame) sectionFrame = requestAnimationFrame(updateSectionsParallax);
+				};
+
+				const onMouseLeave = () => {
+					targetNormX = 0;
+					targetNormY = 0;
+					pointerX = 0;
+					pointerY = 0;
+					if (!sectionFrame) sectionFrame = requestAnimationFrame(updateSectionsParallax);
+				};
+
+				const onDeviceOrientation = (e: DeviceOrientationEvent) => {
+					if (!coarsePointer.matches || e.gamma == null || e.beta == null) return;
+					targetNormX = Math.max(-1, Math.min(1, e.gamma / 25));
+					targetNormY = Math.max(-1, Math.min(1, (e.beta - 45) / 25));
+					lastPointerTime = performance.now();
+				};
+
+				const onScroll = () => {
+					targetScroll = computeHeroScroll();
+					if (!sectionFrame) sectionFrame = requestAnimationFrame(updateSectionsParallax);
+				};
+
+				const onResize = () => {
+					targetScroll = computeHeroScroll();
+					updateSectionsParallax();
+				};
+
+				document.addEventListener('mousemove', onMouseMove, { passive: true });
+				document.addEventListener('mouseleave', onMouseLeave);
+				window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+				window.addEventListener('scroll', onScroll, { passive: true });
+				window.addEventListener('resize', onResize);
+
+				updateSectionsParallax();
+				if (heroStage) {
+					heroRaf = requestAnimationFrame(tickHero3D);
 				}
 
-				for (const item of parallaxItems) {
-					const speed = Number(item.dataset.parallax || 0);
-					const rect = item.getBoundingClientRect();
-					const offset = (window.innerHeight / 2 - (rect.top + rect.height / 2)) * speed;
-					item.style.setProperty('--parallax-offset', `${offset.toFixed(2)}px`);
-					item.style.setProperty('--parallax-x', `${(pointerX * speed * 2).toFixed(2)}px`);
-					item.style.setProperty('--parallax-y', `${(pointerY * Math.abs(speed)).toFixed(2)}px`);
-				}
-			};
+				cleanupParallax = () => {
+					if (sectionFrame) cancelAnimationFrame(sectionFrame);
+					if (heroRaf) cancelAnimationFrame(heroRaf);
+					window.removeEventListener('keydown', onKeyDown);
+					document.removeEventListener('mousemove', onMouseMove);
+					document.removeEventListener('mouseleave', onMouseLeave);
+					window.removeEventListener('deviceorientation', onDeviceOrientation);
+					window.removeEventListener('scroll', onScroll);
+					window.removeEventListener('resize', onResize);
+				};
+			}
 
-			window.addEventListener('scroll', () => {
-				if (!frame) frame = requestAnimationFrame(updateParallax);
-			}, { passive: true });
-			window.addEventListener('resize', updateParallax);
-			updateParallax();
+			document.addEventListener('astro:page-load', initSceneAndLightbox);
+			document.addEventListener('astro:before-swap', () => {
+				if (cleanupParallax) {
+					cleanupParallax();
+					cleanupParallax = null;
+				}
+			});
 		</script>
 	</body>
 </html>

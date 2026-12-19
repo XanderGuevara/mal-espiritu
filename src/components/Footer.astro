@@ -1,0 +1,26 @@
+---
+// src/components/Footer.astro
+import { getSiteSettings } from '../lib/cms';
+const settings = await getSiteSettings();
+---
+<footer class="py-14 px-6 bg-black border-t border-neutral-900 relative z-10">
+    <section class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+        <section>
+            <a href="/" class="text-lg font-serif tracking-[0.2em] text-white uppercase hover:text-red-500 transition">
+                {settings.siteName || 'Mal Espíritu'}
+            </a>
+            <p class="text-neutral-600 text-[11px] uppercase tracking-widest mt-2">
+                {settings.footerText || '© 2026 Mal Espíritu'}
+            </p>
+        </section>
+
+        <nav class="flex flex-wrap justify-center gap-6 text-[11px] uppercase tracking-widest text-neutral-500">
+            <a href="/" class="hover:text-white transition">Inicio</a>
+            <a href="/noticias" class="hover:text-white transition">Noticias</a>
+            <a href="/relatos" class="hover:text-white transition">Expedientes</a>
+            <a href="/#buzon" class="hover:text-white transition">Confesar</a>
+            <a href="/sitemap.xml" class="hover:text-white transition">Sitemap</a>
+            <a href="/admin" class="text-neutral-700 hover:text-red-500 transition">Administrar</a>
+        </nav>
+    </section>
+</footer>
