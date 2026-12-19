@@ -191,8 +191,8 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
                         </section>
                     </section>
 
-                    <section class="p-10 md:p-16 flex flex-col justify-center relative bg-gradient-to-b from-neutral-900/80 to-black" data-parallax="0.03">
-                        <section class="flex flex-wrap items-center gap-3 mb-3">
+                    <section class="p-10 md:p-16 flex flex-col justify-center items-center md:items-start text-center md:text-left relative bg-gradient-to-b from-neutral-900/80 to-black" data-parallax="0.03">
+                        <section class="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-3">
                             <span class="text-red-600 text-xs font-bold tracking-widest uppercase">{featuredStory.location}</span>
                             <span class="text-neutral-600 text-xs">·</span>
                             <span class="text-neutral-500 text-xs">{estimateReadingTime(featuredStory.content)} min lectura</span>
@@ -204,7 +204,7 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
                             {featuredStory.extract}
                         </p>
 
-                        <a href={`/historias/${featuredStory.slug}`} class="text-white text-sm uppercase tracking-widest border-b border-red-900/40 pb-1 w-max hover:text-red-500 transition text-left cursor-pointer">
+                        <a href={`/historias/${featuredStory.slug}`} class="text-white text-sm uppercase tracking-widest border-b border-red-900/40 pb-1 w-max hover:text-red-500 transition cursor-pointer">
                             Leer la crónica completa →
                         </a>
                     </section>
@@ -217,21 +217,23 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
     {noticiasPortada.length > 0 && (
         <section class="py-24 px-6 bg-[#070708] relative z-10 border-t border-neutral-900">
             <section class="max-w-6xl mx-auto">
-                <section class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-4">
-                    <div>
-                        <span class="text-red-600 text-[10px] font-bold uppercase tracking-[0.3em] block mb-2">Actualidad y Reportajes</span>
-                        <h2 class="text-3xl md:text-4xl text-white font-serif border-l-4 border-red-900 pl-5">
-                            Noticias del Misterio
-                        </h2>
-                    </div>
-                    <a href="/noticias" class="text-xs uppercase tracking-[0.2em] text-neutral-400 hover:text-red-500 transition font-bold">
+                <section class="text-center mb-16">
+                    <section class="flex items-center justify-center gap-4 mb-3 opacity-70">
+                        <span class="h-px w-16 bg-red-900"></span>
+                        <span class="text-red-600 text-[10px] font-bold uppercase tracking-[0.3em]">Actualidad y Reportajes</span>
+                        <span class="h-px w-16 bg-red-900"></span>
+                    </section>
+                    <h2 class="text-3xl md:text-5xl text-white font-serif mb-3">
+                        Noticias del Misterio
+                    </h2>
+                    <a href="/noticias" class="inline-block text-xs uppercase tracking-[0.22em] text-neutral-400 hover:text-red-500 transition font-bold">
                         Ver todas las noticias →
                     </a>
                 </section>
 
                 <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {noticiasPortada.map((noticia) => (
-                        <a href={`/noticias/${noticia.slug}`} class="group flex flex-col bg-black border border-neutral-900 hover:border-red-900/50 transition duration-500">
+                        <a href={`/noticias/${noticia.slug}`} class="group flex flex-col bg-black border border-neutral-900 hover:border-red-900/50 transition duration-500 text-center">
                             <section class="relative h-52 overflow-hidden">
                                 <img
                                     src={noticia.image}
@@ -251,14 +253,14 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
                                 </section>
                             </section>
 
-                            <section class="p-6 flex-1 flex flex-col">
+                            <section class="p-6 flex-1 flex flex-col items-center">
                                 <span class="text-[11px] text-neutral-500 uppercase tracking-wider mb-2">
                                     {noticia.location} · {formatDateEs(noticia.publishedAt)}
                                 </span>
                                 <h3 class="text-xl text-white font-serif leading-snug mb-3 group-hover:text-red-500 transition">
                                     {noticia.title}
                                 </h3>
-                                <p class="text-sm text-neutral-400 font-light line-clamp-3 mb-5">
+                                <p class="text-sm text-neutral-400 font-light line-clamp-3 mb-5 leading-relaxed">
                                     {noticia.summary}
                                 </p>
                                 <span class="mt-auto text-xs uppercase tracking-widest text-neutral-500 group-hover:text-white transition">
@@ -275,9 +277,14 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
     <!-- 4. GRID DE EXPEDIENTES RECIENTES -->
     <section id="archivo" class="bg-black py-24 px-6 relative z-10 border-t border-neutral-900">
         <section class="max-w-6xl mx-auto">
-            <section class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
-                <h2 class="text-3xl md:text-4xl text-white font-serif border-l-4 border-red-900 pl-6">
-                    Expedientes Clasificados
+            <section class="text-center mb-16">
+                <section class="flex items-center justify-center gap-4 mb-3 opacity-70">
+                    <span class="h-px w-16 bg-red-900"></span>
+                    <span class="text-red-600 text-[10px] font-bold uppercase tracking-[0.3em]">Archivo Clasificado</span>
+                    <span class="h-px w-16 bg-red-900"></span>
+                </section>
+                <h2 class="text-3xl md:text-5xl text-white font-serif mb-3">
+                    Expedientes Recientes
                 </h2>
                 <p class="text-gray-500 text-xs uppercase tracking-widest">
                     Mostrando {historiasPortada.length} de {allHistorias.length} expedientes
@@ -287,7 +294,7 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
             <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {historiasPortada.map((historia) => (
                     <a href={`/historias/${historia.slug}`} class="group block" data-parallax={historia.isPopular ? '-0.035' : '0.02'} aria-label={`Leer historia: ${historia.title}`}>
-                        <article class="cursor-pointer h-full flex flex-col bg-neutral-900/10 border border-neutral-900 hover:border-neutral-700 transition duration-500 hover:bg-neutral-900/30">
+                        <article class="cursor-pointer h-full flex flex-col bg-neutral-900/10 border border-neutral-900 hover:border-neutral-700 transition duration-500 hover:bg-neutral-900/30 text-center">
 
                             <section class="overflow-hidden h-64 mb-5 relative">
                                 <img
@@ -307,15 +314,16 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
                                 )}
                             </section>
 
-                            <section class="flex-1 flex flex-col p-5 pt-0">
-                                <section class="flex flex-wrap gap-2 mb-3">
+                            <section class="flex-1 flex flex-col items-center p-6 pt-0">
+                                <section class="flex flex-wrap justify-center gap-2 mb-3">
                                     {historia.tags && historia.tags.map((tag) => (
                                         <span class="text-[9px] border border-neutral-800 text-neutral-400 px-2 py-0.5 rounded-sm uppercase tracking-wider bg-black">{tag}</span>
                                     ))}
                                 </section>
-                                <section class="flex items-center justify-between text-[10px] uppercase tracking-widest mb-2">
+                                <section class="flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest mb-2">
                                     <span class="text-red-700 font-bold">{historia.location}</span>
-                                    <span class="text-neutral-600">{estimateReadingTime(historia.content)} min</span>
+                                    <span class="text-neutral-700">·</span>
+                                    <span class="text-neutral-500">{estimateReadingTime(historia.content)} min</span>
                                 </section>
                                 <h3 class="text-2xl mb-3 text-white font-serif group-hover:text-red-600 transition leading-tight">
                                     {historia.title}
@@ -323,7 +331,7 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
                                 <p class="text-neutral-400 text-sm leading-relaxed line-clamp-3 mb-6 font-light">
                                     {historia.extract}
                                 </p>
-                                <span class="mt-auto text-xs text-gray-500 uppercase tracking-widest group-hover:text-white transition flex items-center gap-2">
+                                <span class="mt-auto text-xs text-gray-500 uppercase tracking-widest group-hover:text-white transition inline-flex items-center gap-2">
                                     Abrir Expediente <span class="text-red-800 group-hover:translate-x-1 transition-transform">→</span>
                                 </span>
                             </section>
@@ -348,11 +356,11 @@ const heroBgSrc = settings.heroBackgroundImage?.trim() || fondoHero.src;
                     {settings.curiositiesTitle} <span class="text-red-800 italic">{settings.curiositiesAccent}</span>
                 </h2>
 
-                <section class="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
                     {settings.curiosities.map((cur, idx) => (
-                        <section class="p-8 border border-neutral-900 bg-neutral-900/10 hover:border-red-900/30 transition" data-parallax={idx % 2 === 0 ? '-0.02' : '0.02'}>
-                            <h3 class="text-red-700 font-bold text-xl mb-4">{cur.title}</h3>
-                            <p class="text-gray-400 text-sm leading-relaxed">
+                        <section class="p-8 border border-neutral-900 bg-neutral-900/10 hover:border-red-900/30 transition flex flex-col items-center" data-parallax={idx % 2 === 0 ? '-0.02' : '0.02'}>
+                            <h3 class="text-red-700 font-bold text-2xl mb-4">{cur.title}</h3>
+                            <p class="text-gray-400 text-sm leading-relaxed max-w-xs">
                                 {cur.description}
                             </p>
                         </section>

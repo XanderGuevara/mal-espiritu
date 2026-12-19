@@ -85,8 +85,8 @@ const allTags = [...new Set(allHistorias.flatMap((h) => h.tags || []))].sort();
                             </span>
                         </a>
 
-                        <section class="p-6 flex-1 flex flex-col">
-                            <section class="flex flex-wrap gap-2 mb-3">
+                        <section class="p-6 flex-1 flex flex-col items-center text-center">
+                            <section class="flex flex-wrap justify-center gap-2 mb-3">
                                 {historia.tags && historia.tags.map((tag) => (
                                     <a href={`/categorias/${encodeURIComponent(tag)}`} class="text-[9px] border border-neutral-800 text-neutral-400 px-2 py-0.5 rounded-sm uppercase tracking-wider bg-black/50 hover:border-red-900 hover:text-white transition z-20">
                                         {tag}
@@ -94,9 +94,10 @@ const allTags = [...new Set(allHistorias.flatMap((h) => h.tags || []))].sort();
                                 ))}
                             </section>
 
-                            <a href={`/historias/${historia.slug}`} class="block flex-1 flex flex-col">
-                                <section class="flex items-center justify-between text-[10px] uppercase tracking-widest mb-2">
+                            <a href={`/historias/${historia.slug}`} class="block flex-1 flex flex-col items-center">
+                                <section class="flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest mb-2">
                                     <span class="text-red-700 font-bold">{historia.location}</span>
+                                    <span class="text-neutral-700">·</span>
                                     <span class="text-neutral-500">{estimateReadingTime(historia.content)} min lectura</span>
                                 </section>
                                 <h3 class="text-xl mt-1 mb-3 text-white font-serif group-hover:text-red-600 transition">

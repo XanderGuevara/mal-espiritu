@@ -19,6 +19,14 @@ const readMin = estimateReadingTime(historia.content);
 const video = parseVideoSource(historia.videoUrl);
 const currentUrl = Astro.url.href;
 
+const rawAuthor = (historia.author || 'Archivo Central').trim();
+const authorDisplay = /^(testimonio|fuente|por)\b/i.test(rawAuthor)
+    ? rawAuthor
+    : `Fuente: ${rawAuthor}`;
+
+const galleryItems = historia.gallery || [];
+const isSinglePhoto = galleryItems.length === 1;
+
 // Expedientes relacionados por etiquetas compartidas
 const related = allHistorias
     .filter((h) => h.slug !== historia.slug)
@@ -40,39 +48,39 @@ const related = allHistorias
 >
     <Navbar />
 
-    <!-- HEADER CINEMATOGRÁFICO -->
-    <header class="relative h-[82vh] w-full overflow-hidden">
+    <!-- HEADER CINEMATOGRÁFICO CENTRADO Y BALANCEADO -->
+    <header class="relative min-h-[78vh] w-full overflow-hidden flex items-end justify-center">
         <img
             src={historia.image}
             alt={`Portada de ${historia.title}`}
-            class="story-cover w-full h-full object-cover animate-fade-in opacity-60"
+            class="story-cover absolute inset-0 w-full h-full object-cover animate-fade-in opacity-55"
             transition:name={`img-${historia.slug}`}
             loading="eager"
             data-parallax="-0.025"
         />
 
-        <section class="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-black to-transparent z-10"></section>
-        <section class="absolute bottom-0 inset-x-0 h-[500px] bg-gradient-to-t from-[#050505] via-[#050505]/90 to-transparent z-10"></section>
+        <section class="absolute top-0 inset-x-0 h-44 bg-gradient-to-b from-black via-black/60 to-transparent z-10"></section>
+        <section class="absolute bottom-0 inset-x-0 h-[520px] bg-gradient-to-t from-[#050505] via-[#050505]/90 to-transparent z-10"></section>
 
-        <section class="absolute bottom-0 left-0 right-0 p-6 md:p-20 max-w-5xl mx-auto z-20 pb-24">
-            <section class="flex flex-wrap items-center gap-3 mb-5">
-                <span class="inline-block py-1 px-3 border border-red-900/50 bg-red-950/30 text-red-500 tracking-[0.25em] text-xs font-bold uppercase backdrop-blur-sm rounded-sm">
+        <section class="relative z-20 w-full max-w-4xl mx-auto px-6 pt-36 pb-16 text-center flex flex-col items-center">
+            <section class="flex flex-wrap items-center justify-center gap-3 mb-6">
+                <span class="inline-block py-1.5 px-3.5 border border-red-900/60 bg-red-950/35 text-red-500 tracking-[0.25em] text-[11px] font-bold uppercase backdrop-blur-sm rounded-sm">
                     {historia.location}
                 </span>
-                <span class="inline-block py-1 px-3 border border-neutral-800 bg-black/70 text-neutral-300 tracking-[0.2em] text-xs uppercase rounded-sm">
+                <span class="inline-block py-1.5 px-3.5 border border-neutral-800 bg-black/75 text-neutral-300 tracking-[0.2em] text-[11px] uppercase rounded-sm">
                     Peligro: <strong class="text-red-500">{historia.dangerLevel || 'Alto'}</strong>
                 </span>
             </section>
 
-            <h1 class="text-4xl sm:text-6xl lg:text-7xl text-white font-serif drop-shadow-2xl leading-none mb-6">
+            <h1 class="article-balanced-title text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-white font-serif drop-shadow-2xl leading-[1.08] mb-7 max-w-3xl mx-auto">
                 {historia.title}
             </h1>
 
-            <section class="flex flex-wrap items-center gap-4 text-xs text-neutral-400 uppercase tracking-widest">
-                <span>Fuente: <strong class="text-neutral-200">{historia.author || 'Archivo Central'}</strong></span>
-                <span>·</span>
+            <section class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-neutral-400 uppercase tracking-[0.22em]">
+                <span class="text-neutral-200 font-bold">{authorDisplay}</span>
+                <span class="text-red-800">·</span>
                 <span>{formatDateEs(historia.publishedAt)}</span>
-                <span>·</span>
+                <span class="text-red-800">·</span>
                 <span>{readMin} min de lectura</span>
             </section>
         </section>
@@ -80,15 +88,15 @@ const related = allHistorias
 
     <!-- CONTENIDO DEL EXPEDIENTE -->
     <main class="bg-[#050505] min-h-screen pb-24 relative z-20">
-        <article class="max-w-3xl mx-auto px-6 -mt-8">
+        <article class="max-w-3xl mx-auto px-6">
 
-            <!-- Etiquetas -->
+            <!-- Etiquetas centradas + Divisor editorial -->
             {historia.tags && historia.tags.length > 0 && (
-                <section class="flex flex-wrap gap-2 mb-10">
+                <section class="flex flex-wrap justify-center gap-2.5 mb-8">
                     {historia.tags.map((tag) => (
                         <a
                             href={`/categorias/${encodeURIComponent(tag)}`}
-                            class="text-[10px] uppercase tracking-widest px-3 py-1 border border-neutral-800 hover:border-red-800 text-neutral-400 hover:text-white bg-neutral-950 rounded-sm transition"
+                            class="text-[10px] uppercase tracking-[0.2em] px-3.5 py-1.5 border border-neutral-800 hover:border-red-800 text-neutral-400 hover:text-white bg-neutral-950/90 rounded-sm transition"
                         >
                             #{tag}
                         </a>
@@ -96,9 +104,15 @@ const related = allHistorias
                 </section>
             )}
 
+            <section class="flex items-center justify-center gap-3 mb-12 opacity-60" aria-hidden="true">
+                <span class="h-px w-16 bg-gradient-to-r from-transparent to-red-900"></span>
+                <span class="w-1.5 h-1.5 rotate-45 bg-red-700"></span>
+                <span class="h-px w-16 bg-gradient-to-l from-transparent to-red-900"></span>
+            </section>
+
             <!-- REPRODUCTOR DE AUDIO / PSICOFONÍA OPCIONAL -->
             {historia.audioUrl && (
-                <section class="mb-10 p-5 rounded-lg bg-neutral-950 border border-red-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <section class="max-w-2xl mx-auto mb-12 p-5 rounded-lg bg-neutral-950 border border-red-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-center sm:text-left">
                     <div>
                         <span class="text-[10px] uppercase tracking-[0.25em] text-red-500 font-bold block">Registro Sonoro / Ambiente</span>
                         <span class="text-xs text-neutral-400">Escucha el archivo de audio vinculado a este expediente</span>
@@ -107,17 +121,20 @@ const related = allHistorias
                 </section>
             )}
 
-            <!-- TEXTO RICO DEL EXPEDIENTE -->
+            <!-- TEXTO RICO DEL EXPEDIENTE (COLUMNA CENTRADA Y EQUILIBRADA) -->
             <section
-                class="contenido-historia dropcap-story text-gray-300 leading-relaxed text-lg md:text-xl font-light"
+                class="contenido-historia dropcap-story max-w-[65ch] mx-auto text-gray-300 leading-[1.95] text-lg md:text-[1.18rem] font-light"
                 set:html={htmlContent}
             />
 
             <!-- VIDEO DE EVIDENCIA OPCIONAL -->
             {video && (
-                <section class="mt-14">
-                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-4">Evidencia en Video</h2>
-                    <div class="aspect-video w-full rounded overflow-hidden border border-neutral-800 bg-black">
+                <section class="mt-16 pt-12 border-t border-neutral-900">
+                    <div class="text-center mb-6">
+                        <span class="text-[10px] uppercase tracking-[0.3em] text-red-500 font-bold block mb-1">Material Clasificado</span>
+                        <h2 class="text-2xl font-serif text-white">Evidencia en Video</h2>
+                    </div>
+                    <div class="aspect-video w-full max-w-2xl mx-auto rounded overflow-hidden border border-neutral-800 bg-black shadow-2xl">
                         {video.kind === 'youtube' ? (
                             <iframe
                                 src={video.src}
@@ -133,34 +150,46 @@ const related = allHistorias
                 </section>
             )}
 
-            <!-- GALERÍA DE EVIDENCIAS FOTOGRÁFICAS (LIGHTBOX) -->
-            {historia.gallery && historia.gallery.length > 0 && (
-                <section class="mt-16 pt-10 border-t border-neutral-900">
-                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-6">
-                        Archivo Fotográfico del Expediente (Clic para ampliar)
-                    </h2>
-                    <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        {historia.gallery.map((img) => (
-                            <figure
-                                data-lightbox-src={img.url}
-                                data-lightbox-caption={img.caption || historia.title}
-                                class="group cursor-zoom-in bg-neutral-950 border border-neutral-900 hover:border-red-800/60 overflow-hidden rounded transition"
-                            >
-                                <div class="h-56 overflow-hidden">
-                                    <img
-                                        src={img.url}
-                                        alt={img.caption || historia.title}
-                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                                        loading="lazy"
-                                    />
-                                </div>
-                                {img.caption && (
-                                    <figcaption class="p-3 text-xs text-neutral-400 font-light">
-                                        {img.caption}
-                                    </figcaption>
-                                )}
-                            </figure>
-                        ))}
+            <!-- GALERÍA DE EVIDENCIAS FOTOGRÁFICAS (CENTRADA SI ES 1 FOTO, SIMÉTRICA SI SON VARIAS) -->
+            {galleryItems.length > 0 && (
+                <section class="mt-16 pt-12 border-t border-neutral-900">
+                    <div class="text-center mb-8">
+                        <div class="flex items-center justify-center gap-3 mb-2 opacity-75">
+                            <span class="h-px w-12 bg-red-900"></span>
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-red-500 font-bold">Evidencia Visual</span>
+                            <span class="h-px w-12 bg-red-900"></span>
+                        </div>
+                        <h2 class="text-2xl font-serif text-white">Archivo Fotográfico del Expediente</h2>
+                        <p class="text-xs text-neutral-500 mt-1">Haz clic sobre la imagen para ampliarla</p>
+                    </div>
+
+                    <section class={isSinglePhoto ? 'max-w-xl mx-auto' : 'grid grid-cols-1 sm:grid-cols-2 gap-6'}>
+                        {galleryItems.map((img, idx) => {
+                            const spanFullOnOddLast = !isSinglePhoto && galleryItems.length % 2 === 1 && idx === galleryItems.length - 1;
+                            return (
+                                <figure
+                                    data-lightbox-src={img.url}
+                                    data-lightbox-caption={img.caption || historia.title}
+                                    class={`group cursor-zoom-in bg-neutral-950 border border-neutral-900 hover:border-red-800/60 overflow-hidden rounded-md transition shadow-xl ${
+                                        spanFullOnOddLast ? 'sm:col-span-2 sm:max-w-xl sm:mx-auto w-full' : ''
+                                    }`}
+                                >
+                                    <div class={`${isSinglePhoto ? 'h-72 sm:h-96' : 'h-60'} overflow-hidden bg-black`}>
+                                        <img
+                                            src={img.url}
+                                            alt={img.caption || historia.title}
+                                            class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                                            loading="lazy"
+                                        />
+                                    </div>
+                                    {img.caption && (
+                                        <figcaption class="px-5 py-3.5 text-xs text-neutral-400 font-light text-center leading-relaxed border-t border-neutral-900">
+                                            {img.caption}
+                                        </figcaption>
+                                    )}
+                                </figure>
+                            );
+                        })}
                     </section>
                 </section>
             )}
@@ -218,26 +247,31 @@ const related = allHistorias
             </section>
         </article>
 
-        <!-- EXPEDIENTES RELACIONADOS -->
+        <!-- EXPEDIENTES RELACIONADOS (ENCABEZADO Y TARJETAS CENTRADOS) -->
         {related.length > 0 && (
-            <section class="max-w-6xl mx-auto px-6 mt-24 pt-14 border-t border-neutral-900">
-                <div class="flex items-center justify-between mb-8">
-                    <h2 class="text-2xl md:text-3xl font-serif text-white">Expedientes Relacionados</h2>
-                    <a href="/relatos" class="text-xs uppercase tracking-widest text-neutral-400 hover:text-red-500 transition">
-                        Ver todos →
+            <section class="max-w-6xl mx-auto px-6 mt-24 pt-16 border-t border-neutral-900">
+                <div class="text-center mb-12">
+                    <div class="flex items-center justify-center gap-4 mb-3 opacity-70">
+                        <span class="h-px w-14 bg-red-900"></span>
+                        <span class="text-[10px] uppercase tracking-[0.3em] text-red-600 font-bold">Sigue Explorando</span>
+                        <span class="h-px w-14 bg-red-900"></span>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-serif text-white mb-3">Expedientes Relacionados</h2>
+                    <a href="/relatos" class="inline-block text-xs uppercase tracking-[0.22em] text-neutral-400 hover:text-red-500 transition">
+                        Ver todo el archivo →
                     </a>
                 </div>
 
                 <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {related.map((rel) => (
-                        <a href={`/historias/${rel.slug}`} class="group bg-neutral-950 border border-neutral-900 hover:border-red-900/50 transition flex flex-col">
-                            <div class="h-48 overflow-hidden relative">
+                        <a href={`/historias/${rel.slug}`} class="group bg-neutral-950 border border-neutral-900 hover:border-red-900/50 transition flex flex-col text-center">
+                            <div class="h-52 overflow-hidden relative">
                                 <img src={rel.image} alt={rel.title} class="w-full h-full object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy" />
                             </div>
-                            <div class="p-5 flex-1 flex flex-col">
-                                <span class="text-[10px] uppercase tracking-widest text-red-600 font-bold">{rel.location}</span>
-                                <h3 class="text-xl font-serif text-white mt-1 mb-2 group-hover:text-red-500 transition">{rel.title}</h3>
-                                <p class="text-xs text-neutral-400 line-clamp-2 font-light">{rel.extract}</p>
+                            <div class="p-6 flex-1 flex flex-col items-center">
+                                <span class="text-[10px] uppercase tracking-widest text-red-600 font-bold mb-1">{rel.location}</span>
+                                <h3 class="article-balanced-title text-xl font-serif text-white mt-1 mb-2.5 group-hover:text-red-500 transition">{rel.title}</h3>
+                                <p class="text-xs text-neutral-400 line-clamp-2 font-light leading-relaxed">{rel.extract}</p>
                             </div>
                         </a>
                     ))}
@@ -263,37 +297,51 @@ const related = allHistorias
 </script>
 
 <style is:global>
-    .contenido-historia p { margin-bottom: 1.9em; }
+    .article-balanced-title {
+        text-wrap: balance;
+    }
+    .contenido-historia {
+        text-wrap: pretty;
+    }
+    @media (min-width: 768px) {
+        .contenido-historia p {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+    }
+    .contenido-historia p { margin-bottom: 1.85em; }
     .dropcap-story p:first-of-type::first-letter {
         float: left;
         font-size: 4.5rem;
-        line-height: 0.8;
+        line-height: 0.82;
         font-family: 'Playfair Display', serif;
         color: #b91c1c;
-        margin-right: 1rem;
-        margin-top: 0.5rem;
+        margin-right: 0.9rem;
+        margin-top: 0.35rem;
         font-weight: bold;
     }
     .contenido-historia h2, .contenido-historia h3 {
         font-family: 'Playfair Display', serif;
         color: #ffffff;
         font-size: 1.75rem;
-        margin-top: 2rem;
+        margin-top: 2.25rem;
         margin-bottom: 1rem;
+        text-align: center;
+        text-wrap: balance;
     }
     .contenido-historia blockquote {
         border-left: 3px solid #991b1b;
-        padding-left: 1.25rem;
-        margin: 2rem 0;
+        padding: 1rem 1.5rem;
+        margin: 2.25rem 0;
         color: #e5e5e5;
         font-style: italic;
         background: rgba(127, 29, 29, 0.08);
-        padding-block: 0.75rem;
     }
     .contenido-historia img {
+        display: block;
         border-radius: 0.375rem;
         border: 1px solid #262626;
-        margin: 2rem auto;
+        margin: 2.25rem auto;
         max-height: 520px;
     }
     .contenido-historia strong { color: white; font-weight: 700; }

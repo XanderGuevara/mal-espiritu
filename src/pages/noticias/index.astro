@@ -80,7 +80,7 @@ const restNoticias = highlight ? noticias.filter((n) => n.slug !== highlight.slu
                         </section>
                     </section>
 
-                    <section class="lg:col-span-5 p-8 md:p-12 flex flex-col justify-center">
+                    <section class="lg:col-span-5 p-8 md:p-12 flex flex-col justify-center items-center lg:items-start text-center lg:text-left">
                         <span class="text-xs text-red-500 uppercase tracking-widest font-bold mb-3">
                             {highlight.location} · {formatDateEs(highlight.publishedAt)}
                         </span>
@@ -128,7 +128,7 @@ const restNoticias = highlight ? noticias.filter((n) => n.slug !== highlight.slu
                             </section>
                         </section>
 
-                        <section class="p-6 flex-1 flex flex-col">
+                        <section class="p-6 flex-1 flex flex-col items-center text-center">
                             <span class="text-[11px] uppercase tracking-wider text-neutral-500 mb-2">
                                 {noticia.location} · {formatDateEs(noticia.publishedAt)}
                             </span>
@@ -138,8 +138,9 @@ const restNoticias = highlight ? noticias.filter((n) => n.slug !== highlight.slu
                             <p class="text-sm text-neutral-400 font-light line-clamp-3 mb-5">
                                 {noticia.summary}
                             </p>
-                            <section class="mt-auto flex items-center justify-between text-xs text-neutral-500 pt-3 border-t border-neutral-900">
+                            <section class="mt-auto w-full flex items-center justify-center gap-3 text-xs text-neutral-500 pt-3 border-t border-neutral-900">
                                 <span>{estimateReadingTime(noticia.content)} min</span>
+                                <span>·</span>
                                 <span class="uppercase tracking-widest group-hover:text-white transition">Leer →</span>
                             </section>
                         </section>

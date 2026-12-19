@@ -19,6 +19,9 @@ const readMin = estimateReadingTime(noticia.content);
 const video = parseVideoSource(noticia.videoUrl);
 const otrasNoticias = allNoticias.filter((n) => n.slug !== noticia.slug).slice(0, 3);
 const currentUrl = Astro.url.href;
+
+const galleryItems = noticia.gallery || [];
+const isSinglePhoto = galleryItems.length === 1;
 ---
 
 <Layout
@@ -30,8 +33,8 @@ const currentUrl = Astro.url.href;
 >
     <Navbar />
 
-    <!-- ENCABEZADO EDITORIAL -->
-    <header class="relative min-h-[72vh] w-full overflow-hidden flex items-end">
+    <!-- ENCABEZADO EDITORIAL CENTRADO Y BALANCEADO -->
+    <header class="relative min-h-[74vh] w-full overflow-hidden flex items-end justify-center">
         <img
             src={noticia.image}
             alt={noticia.title}
@@ -39,40 +42,40 @@ const currentUrl = Astro.url.href;
             loading="eager"
             data-parallax="-0.025"
         />
-        <section class="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/70 to-black/60"></section>
+        <section class="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/75 to-black/65"></section>
 
-        <section class="relative z-10 max-w-4xl mx-auto w-full px-6 pt-36 pb-16">
-            <section class="flex flex-wrap items-center gap-3 mb-5">
+        <section class="relative z-10 max-w-4xl mx-auto w-full px-6 pt-36 pb-16 text-center flex flex-col items-center">
+            <section class="flex flex-wrap items-center justify-center gap-3 mb-6">
                 {noticia.isBreaking && (
-                    <span class="px-3 py-1 bg-red-700 text-white text-[10px] font-bold uppercase tracking-widest">
+                    <span class="px-3.5 py-1.5 bg-red-700 text-white text-[10px] font-bold uppercase tracking-widest rounded-sm">
                         Última Hora
                     </span>
                 )}
-                <span class="px-3 py-1 border border-red-900/60 bg-red-950/30 text-red-400 text-[10px] font-bold uppercase tracking-widest">
+                <span class="px-3.5 py-1.5 border border-red-900/60 bg-red-950/35 text-red-400 text-[10px] font-bold uppercase tracking-widest rounded-sm">
                     {noticia.category}
                 </span>
-                <span class="text-xs text-neutral-400 uppercase tracking-wider">
+                <span class="px-3.5 py-1.5 border border-neutral-800 bg-black/70 text-[10px] text-neutral-300 uppercase tracking-widest rounded-sm">
                     {noticia.location}
                 </span>
             </section>
 
-            <h1 class="text-3xl sm:text-5xl md:text-6xl text-white font-serif leading-tight mb-6 drop-shadow-2xl">
+            <h1 class="article-balanced-title text-3xl sm:text-5xl md:text-6xl text-white font-serif leading-[1.1] mb-6 drop-shadow-2xl max-w-3xl mx-auto">
                 {noticia.title}
             </h1>
 
-            <p class="text-lg md:text-xl text-neutral-300 font-light leading-relaxed mb-6 max-w-3xl">
+            <p class="article-balanced-title text-base md:text-xl text-neutral-300 font-light leading-relaxed mb-7 max-w-2xl mx-auto">
                 {noticia.summary}
             </p>
 
-            <section class="flex flex-wrap items-center gap-4 text-xs text-neutral-400 uppercase tracking-widest border-t border-white/10 pt-5">
+            <section class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-neutral-400 uppercase tracking-[0.2em] border-t border-white/10 pt-5 w-full max-w-2xl">
                 <span>Por <strong class="text-white">{noticia.author}</strong></span>
-                <span>·</span>
+                <span class="text-red-800">·</span>
                 <span>{formatDateEs(noticia.publishedAt)}</span>
-                <span>·</span>
+                <span class="text-red-800">·</span>
                 <span>{readMin} min de lectura</span>
                 {noticia.source && (
                     <>
-                        <span>·</span>
+                        <span class="text-red-800">·</span>
                         <span>Fuente: <span class="text-neutral-200">{noticia.source}</span></span>
                     </>
                 )}
@@ -82,17 +85,26 @@ const currentUrl = Astro.url.href;
 
     <!-- CUERPO DEL REPORTAJE -->
     <main class="bg-[#050505] pb-24 relative z-20">
-        <article class="max-w-3xl mx-auto px-6 pt-8">
+        <article class="max-w-3xl mx-auto px-6 pt-4">
+            <section class="flex items-center justify-center gap-3 mb-12 opacity-60" aria-hidden="true">
+                <span class="h-px w-16 bg-gradient-to-r from-transparent to-red-900"></span>
+                <span class="w-1.5 h-1.5 rotate-45 bg-red-700"></span>
+                <span class="h-px w-16 bg-gradient-to-l from-transparent to-red-900"></span>
+            </section>
+
             <section
-                class="contenido-historia text-gray-300 leading-relaxed text-lg md:text-xl font-light"
+                class="contenido-historia max-w-[65ch] mx-auto text-gray-300 leading-[1.95] text-lg md:text-[1.18rem] font-light"
                 set:html={htmlContent}
             />
 
             <!-- VIDEO EMBEBIDO OPCIONAL -->
             {video && (
-                <section class="mt-14">
-                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-4">Registro Audiovisual</h2>
-                    <div class="aspect-video w-full rounded overflow-hidden border border-neutral-800 bg-black">
+                <section class="mt-16 pt-12 border-t border-neutral-900">
+                    <div class="text-center mb-6">
+                        <span class="text-[10px] uppercase tracking-[0.3em] text-red-500 font-bold block mb-1">Material Audiovisual</span>
+                        <h2 class="text-2xl font-serif text-white">Registro en Video</h2>
+                    </div>
+                    <div class="aspect-video w-full max-w-2xl mx-auto rounded overflow-hidden border border-neutral-800 bg-black shadow-2xl">
                         {video.kind === 'youtube' ? (
                             <iframe
                                 src={video.src}
@@ -108,34 +120,46 @@ const currentUrl = Astro.url.href;
                 </section>
             )}
 
-            <!-- GALERÍA CON LIGHTBOX -->
-            {noticia.gallery && noticia.gallery.length > 0 && (
-                <section class="mt-16 pt-10 border-t border-neutral-900">
-                    <h2 class="text-xs uppercase tracking-[0.3em] text-red-500 font-bold mb-6">
-                        Evidencia Fotográfica (Haz clic para ampliar)
-                    </h2>
-                    <section class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        {noticia.gallery.map((img) => (
-                            <figure
-                                data-lightbox-src={img.url}
-                                data-lightbox-caption={img.caption || noticia.title}
-                                class="group cursor-zoom-in bg-neutral-950 border border-neutral-900 hover:border-red-800/60 overflow-hidden rounded transition"
-                            >
-                                <div class="h-56 overflow-hidden">
-                                    <img
-                                        src={img.url}
-                                        alt={img.caption || noticia.title}
-                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                                        loading="lazy"
-                                    />
-                                </div>
-                                {img.caption && (
-                                    <figcaption class="p-3 text-xs text-neutral-400 font-light">
-                                        {img.caption}
-                                    </figcaption>
-                                )}
-                            </figure>
-                        ))}
+            <!-- GALERÍA CON LIGHTBOX (CENTRADA SI ES 1 FOTO) -->
+            {galleryItems.length > 0 && (
+                <section class="mt-16 pt-12 border-t border-neutral-900">
+                    <div class="text-center mb-8">
+                        <div class="flex items-center justify-center gap-3 mb-2 opacity-75">
+                            <span class="h-px w-12 bg-red-900"></span>
+                            <span class="text-[10px] uppercase tracking-[0.3em] text-red-500 font-bold">Galería del Reportaje</span>
+                            <span class="h-px w-12 bg-red-900"></span>
+                        </div>
+                        <h2 class="text-2xl font-serif text-white">Evidencia Fotográfica</h2>
+                        <p class="text-xs text-neutral-500 mt-1">Haz clic sobre la imagen para ampliarla</p>
+                    </div>
+
+                    <section class={isSinglePhoto ? 'max-w-xl mx-auto' : 'grid grid-cols-1 sm:grid-cols-2 gap-6'}>
+                        {galleryItems.map((img, idx) => {
+                            const spanFullOnOddLast = !isSinglePhoto && galleryItems.length % 2 === 1 && idx === galleryItems.length - 1;
+                            return (
+                                <figure
+                                    data-lightbox-src={img.url}
+                                    data-lightbox-caption={img.caption || noticia.title}
+                                    class={`group cursor-zoom-in bg-neutral-950 border border-neutral-900 hover:border-red-800/60 overflow-hidden rounded-md transition shadow-xl ${
+                                        spanFullOnOddLast ? 'sm:col-span-2 sm:max-w-xl sm:mx-auto w-full' : ''
+                                    }`}
+                                >
+                                    <div class={`${isSinglePhoto ? 'h-72 sm:h-96' : 'h-60'} overflow-hidden bg-black`}>
+                                        <img
+                                            src={img.url}
+                                            alt={img.caption || noticia.title}
+                                            class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                                            loading="lazy"
+                                        />
+                                    </div>
+                                    {img.caption && (
+                                        <figcaption class="px-5 py-3.5 text-xs text-neutral-400 font-light text-center leading-relaxed border-t border-neutral-900">
+                                            {img.caption}
+                                        </figcaption>
+                                    )}
+                                </figure>
+                            );
+                        })}
                     </section>
                 </section>
             )}
@@ -145,13 +169,13 @@ const currentUrl = Astro.url.href;
                 <p class="text-[10px] text-gray-500 uppercase tracking-[0.3em] mb-6 font-bold">
                     Compartir Boletín
                 </p>
-                <section class="flex justify-center gap-5">
+                <section class="flex flex-wrap justify-center gap-4">
                     <a
                         href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${noticia.title} - ${currentUrl}`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Compartir en WhatsApp"
-                        class="px-4 py-2 rounded border border-neutral-800 hover:border-emerald-600 text-xs uppercase tracking-wider text-neutral-300 hover:text-emerald-400 transition"
+                        class="px-5 py-2.5 rounded border border-neutral-800 hover:border-emerald-600 text-xs uppercase tracking-wider text-neutral-300 hover:text-emerald-400 transition"
                     >
                         WhatsApp
                     </a>
@@ -160,7 +184,7 @@ const currentUrl = Astro.url.href;
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Compartir en X"
-                        class="px-4 py-2 rounded border border-neutral-800 hover:border-white text-xs uppercase tracking-wider text-neutral-300 hover:text-white transition"
+                        class="px-5 py-2.5 rounded border border-neutral-800 hover:border-white text-xs uppercase tracking-wider text-neutral-300 hover:text-white transition"
                     >
                         X / Twitter
                     </a>
@@ -168,7 +192,7 @@ const currentUrl = Astro.url.href;
                         type="button"
                         id="copy-news-btn"
                         data-url={currentUrl}
-                        class="px-4 py-2 rounded border border-red-900/40 hover:border-red-600 text-xs uppercase tracking-wider text-red-400 hover:text-white transition cursor-pointer"
+                        class="px-5 py-2.5 rounded border border-red-900/40 hover:border-red-600 text-xs uppercase tracking-wider text-red-400 hover:text-white transition cursor-pointer"
                     >
                         Copiar Enlace
                     </button>
@@ -176,24 +200,29 @@ const currentUrl = Astro.url.href;
             </section>
         </article>
 
-        <!-- OTRAS NOTICIAS -->
+        <!-- OTRAS NOTICIAS CENTRADAS -->
         {otrasNoticias.length > 0 && (
-            <section class="max-w-6xl mx-auto px-6 mt-24 pt-14 border-t border-neutral-900">
-                <div class="flex items-center justify-between mb-8">
-                    <h2 class="text-2xl font-serif text-white">Más Noticias del Archivo</h2>
-                    <a href="/noticias" class="text-xs uppercase tracking-widest text-neutral-400 hover:text-red-500 transition">
-                        Ver todas →
+            <section class="max-w-6xl mx-auto px-6 mt-24 pt-16 border-t border-neutral-900">
+                <div class="text-center mb-12">
+                    <div class="flex items-center justify-center gap-4 mb-3 opacity-70">
+                        <span class="h-px w-14 bg-red-900"></span>
+                        <span class="text-[10px] uppercase tracking-[0.3em] text-red-600 font-bold">Boletín Reciente</span>
+                        <span class="h-px w-14 bg-red-900"></span>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-serif text-white mb-3">Más Noticias del Archivo</h2>
+                    <a href="/noticias" class="inline-block text-xs uppercase tracking-[0.22em] text-neutral-400 hover:text-red-500 transition">
+                        Ver todas las noticias →
                     </a>
                 </div>
-                <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-8">
                     {otrasNoticias.map((n) => (
-                        <a href={`/noticias/${n.slug}`} class="group bg-neutral-950 border border-neutral-900 hover:border-red-900/50 transition flex flex-col">
-                            <div class="h-44 overflow-hidden">
+                        <a href={`/noticias/${n.slug}`} class="group bg-neutral-950 border border-neutral-900 hover:border-red-900/50 transition flex flex-col text-center">
+                            <div class="h-48 overflow-hidden">
                                 <img src={n.image} alt={n.title} class="w-full h-full object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition duration-500" loading="lazy" />
                             </div>
-                            <div class="p-5">
-                                <span class="text-[10px] uppercase tracking-widest text-red-500 font-bold">{n.category}</span>
-                                <h3 class="text-lg font-serif text-white mt-1 group-hover:text-red-500 transition leading-snug">{n.title}</h3>
+                            <div class="p-6 flex-1 flex flex-col items-center">
+                                <span class="text-[10px] uppercase tracking-widest text-red-500 font-bold mb-1">{n.category}</span>
+                                <h3 class="article-balanced-title text-lg font-serif text-white mt-1 group-hover:text-red-500 transition leading-snug">{n.title}</h3>
                             </div>
                         </a>
                     ))}
@@ -220,27 +249,41 @@ const currentUrl = Astro.url.href;
 </script>
 
 <style is:global>
-    .contenido-historia p { margin-bottom: 1.75em; }
+    .article-balanced-title {
+        text-wrap: balance;
+    }
+    .contenido-historia {
+        text-wrap: pretty;
+    }
+    @media (min-width: 768px) {
+        .contenido-historia p {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+    }
+    .contenido-historia p { margin-bottom: 1.85em; }
     .contenido-historia h2, .contenido-historia h3 {
         font-family: 'Playfair Display', serif;
         color: #ffffff;
         font-size: 1.75rem;
-        margin-top: 2rem;
+        margin-top: 2.25rem;
         margin-bottom: 1rem;
+        text-align: center;
+        text-wrap: balance;
     }
     .contenido-historia blockquote {
         border-left: 3px solid #991b1b;
-        padding-left: 1.25rem;
-        margin: 2rem 0;
+        padding: 1rem 1.5rem;
+        margin: 2.25rem 0;
         color: #e5e5e5;
         font-style: italic;
         background: rgba(127, 29, 29, 0.08);
-        padding-block: 0.75rem;
     }
     .contenido-historia img {
+        display: block;
         border-radius: 0.375rem;
         border: 1px solid #262626;
-        margin: 2rem auto;
+        margin: 2.25rem auto;
         max-height: 520px;
     }
     .contenido-historia strong { color: white; font-weight: 700; }

@@ -370,11 +370,11 @@ body::after {
 }
 
 .hero-title {
-    max-width: 11ch;
+    max-width: 14ch;
     margin-inline: auto;
-    font-size: clamp(3.7rem, 9vw, 8.5rem);
-    line-height: 0.86;
-    letter-spacing: -0.055em;
+    font-size: clamp(3.5rem, 8.5vw, 8.2rem);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
     text-wrap: balance;
     text-shadow:
         calc(var(--hero-px, 0) * -14px)
@@ -425,9 +425,10 @@ body::after {
     }
 }
 
-/* Títulos con tipografía elegante */
+/* Títulos con tipografía elegante y balance óptico de líneas */
 h1, h2, h3, h4, h5, h6 {
     font-family: 'Playfair Display', serif;
+    text-wrap: balance;
 }
 
 /* Scrollbar personalizada */
